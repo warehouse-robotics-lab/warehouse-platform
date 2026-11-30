@@ -28,24 +28,27 @@
 | Пароль не изменяется | `register-validation.test.ts` → `preserves leading and trailing spaces in the password`; `login-validation.test.ts` → `preserves the password exactly` |
 | Нормализация email | `register-validation.test.ts` → `normalizes email edge spaces and case`; `login-validation.test.ts` → `normalizes email edge spaces` |
 | Email без символа @ | `register-validation.test.ts` → `rejects an email without @`; `login-validation.test.ts` → `rejects an email without @` |
-| Email с несколькими @ | `register-validation.test.ts` → `rejects an email with more than one @`; `login-validation.test.ts` → `rejects an email with more than one @` |
 | Email с пробелом внутри | `register-validation.test.ts` → `rejects an email with an inner space` |
 | Пустой email | `register-validation.test.ts` → `returns only REQUIRED for empty field values` |
 | Слишком длинный email | `register-validation.test.ts` → `rejects an email of 255 code points`; `login-validation.test.ts` → `rejects an email longer than 254 code points` |
 | Граница email: 254 кодовых точки | `register-validation.test.ts` → `accepts an email of exactly 254 code points` |
+| Граница email после нормализации | `register-validation.test.ts` → `accepts an email of 254 code points with edge spaces` |
 | Домен без точки | `register-validation.test.ts` → `accepts an email without a dot in the domain` |
 | Имя короче минимума | `register-validation.test.ts` → `rejects a name of 1 code point` |
 | Пустое имя | `register-validation.test.ts` → `returns only REQUIRED for empty field values` |
 | Имя длиннее максимума | `register-validation.test.ts` → `rejects a name of 65 code points` |
 | Граница имени: 2 и 64 кодовых точки | `register-validation.test.ts` → `accepts a name of exactly 2 code points`; `accepts a name of exactly 64 code points` |
+| Граница имени после обрезки | `register-validation.test.ts` → `accepts a name of 64 code points with edge spaces` |
 | Unicode-граница имени | `register-validation.test.ts` → `accepts an astral name of 64 code points` |
 | Имя с крайними пробелами | `register-validation.test.ts` → `trims name edges and preserves inner spaces` |
 | Различие login и register: пароль | `login-validation.test.ts` → `accepts a password that violates registration complexity`; `accepts a 37-code-point password`; `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order` |
 | Различие login и register: имя | `register-validation.test.ts` → `rejects a name of 1 code point`; `login-validation.test.ts` → `rejects an extra name field` |
 | Пустое тело | `register-validation.test.ts` → `treats an empty body as missing fields`; `login-validation.test.ts` → `treats an empty body as missing fields` |
 | Отсутствующее обязательное поле | `register-validation.test.ts` → `treats an empty object as missing fields` |
+| Частичное тело регистрации | `register-validation.test.ts` → `returns REQUIRED for a missing field in a partial registration` |
+| Частичное тело входа | `login-validation.test.ts` → `returns REQUIRED for a missing field in a partial login` |
 | Пустое значение поля | `register-validation.test.ts` → `returns only REQUIRED for empty field values`; `login-validation.test.ts` → `returns only REQUIRED for empty values` |
-| Неверный тип поля | `register-validation.test.ts` → `rejects a missing field of the wrong type`; `login-validation.test.ts` → `rejects a non-string email`; `rejects a non-string password` |
+| Неверный тип поля | `register-validation.test.ts` → `rejects a wrong type without fields`; `login-validation.test.ts` → `rejects a wrong type without fields` |
 | Тело не является объектом | `register-validation.test.ts` → `rejects a non-object body`; `login-validation.test.ts` → `rejects a non-object body` |
 | Лишнее поле в теле | `register-validation.test.ts` → `rejects an extra field`; `login-validation.test.ts` → `rejects an extra name field` |
 | Пароль нарушает несколько правил | `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order`; `returns PASSWORD_TOO_LONG and PASSWORD_WEAK in canonical order` |
@@ -56,8 +59,12 @@
 | Ошибка с привязкой к полю | `error-contract.test.ts` → `createErrorResponse sorts field codes` |
 | Одинаковый текст для одного кода | `error-contract.test.ts` → `every top-level code message matches the catalog` |
 | Сообщение соответствует справочнику | `error-contract.test.ts` → `every top-level code message matches the catalog` |
-| Ответ не содержит пароль | `error-contract.test.ts` → `rejects a user object with a password`; `serializes user responses without password` |
-| Состав объекта пользователя | `error-contract.test.ts` → `accepts a valid user object`; `requires createdAt in UTC ISO 8601`; `rejects createdAt with a non-Z offset` |
+| Точное тело 409 | `error-contract.test.ts` → `parses the exact EMAIL_ALREADY_TAKEN body` |
+| Оба варианта 400 | `error-contract.test.ts` → `parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields` |
+| Оба кода 429 для входа | `error-contract.test.ts` → `parses both login 429 bodies` |
+| `fields` только там, где разрешён | `error-contract.test.ts` → `rejects fields for every error code that does not allow them` |
+| Ответ не содержит пароль | `error-contract.test.ts` → `keeps password, hash and session id out of the user object` |
+| Состав объекта пользователя | `error-contract.test.ts` → `accepts a valid user object`; `accepts createdAt with Z`; `accepts createdAt with +00:00` |
 | Неверные учётные данные без кодов нарушений | `error-contract.test.ts` → `createErrorResponse returns code and message without fields for INVALID_CREDENTIALS` |
 | Ответ регистрации содержит код нарушения | `register-validation.test.ts` → `returns all invalid fields in the documented shape` |
 | Клиентская и серверная проверки совпадают | `field-rules.test.ts` → `constants match the agreed limits`; `error-contract.test.ts` → `exposes exactly one message per error code` |
@@ -81,7 +88,18 @@
 | `Cache-Control: no-store` | `auth-openapi.spec.ts` → `adds Cache-Control no-store to every response` | B2, B8 |
 | `Retry-After` у `429` | `auth-openapi.spec.ts` → `adds Retry-After to 429 responses` | B9 |
 | `Allow` у `405` | `auth-openapi.spec.ts` → `adds Allow to 405 responses` | B2 |
-| `Set-Cookie` у успешных `201`/`200` | `auth-openapi.spec.ts` → `adds Set-Cookie to successful register and login` | B4 |
+| Cookie сессии при регистрации и входе | `auth-openapi.spec.ts` → `sets the session cookie on register and login` | B4 |
+| Cookie-аутентификация `GET /users/current` | `auth-openapi.spec.ts` → `requires cookie authentication for GET /users/current` | B4, B5 |
+| Перевыдача cookie при `GET /users/current` | `auth-openapi.spec.ts` → `reissues the cookie on GET /users/current` | B4 |
+| Сброс cookie при выходе `204` | `auth-openapi.spec.ts` → `resets the cookie on logout 204` | B4 |
+| Отсутствие сброса cookie при выходе `503` | `auth-openapi.spec.ts` → `does not reset the cookie on logout 503` | B4 |
+| Длина после нормализации | `auth-openapi.spec.ts` → `describes normalization instead of raw minLength and maxLength` | Change 1 |
+| Точное тело `409` | `auth-openapi.spec.ts` → `binds register 409 to EMAIL_ALREADY_TAKEN with the exact body` | Change 1 |
+| Оба варианта `400` | `auth-openapi.spec.ts` → `binds register and login 400 to INVALID_REQUEST and VALIDATION_FAILED` | Change 1 |
+| Оба кода `429` для входа | `auth-openapi.spec.ts` → `binds login 429 to TOO_MANY_ATTEMPTS and EMAIL_RATE_LIMITED` | Change 1 |
+| `fields` только там, где разрешён | `auth-openapi.spec.ts` → `does not allow fields for codes that forbid them` | Change 1 |
+| Нет пароля, хеша и ID сессии в `{ user }` | `auth-openapi.spec.ts` → `keeps password, hash and session id out of the user object` | Change 1 |
+| Пример `createdAt` с `Z` | `auth-openapi.spec.ts` → `shows createdAt with Z in the example` | Change 1 |
 | Пометка «контракт без реализации» | `auth-openapi.spec.ts` → `marks operations as contract-only` | Change 1 |
 | Схемы компонентов из Zod | `auth-openapi.spec.ts` → `generates component schemas from the Zod contracts` | Change 1 |
 
