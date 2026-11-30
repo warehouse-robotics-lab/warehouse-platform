@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { PrismaClient } from '../generated/prisma/client';
 import globalSetup from '../../test/integration.global-setup';
 
 const mockQueryRaw = jest.fn();
@@ -50,6 +51,61 @@ describe('test database setup public schema protection', () => {
     expect(mockExecuteRawUnsafe).not.toHaveBeenCalled();
     expect(execFileSync).not.toHaveBeenCalled();
   });
+
+  it.each(['application', 'test'])(
+    'rejects a %s database name longer than 63 bytes before connecting',
+    async (which) => {
+      if (which === 'application') {
+        process.env.DATABASE_URL = `postgresql://localhost/${'a'.repeat(64)}`;
+      } else {
+        process.env.TEST_DATABASE_URL = `postgresql://localhost/${'a'.repeat(59)}_test?schema=warehouse_api`;
+      }
+
+      await expect(globalSetup()).rejects.toThrow();
+      expect(PrismaClient).not.toHaveBeenCalled();
+      expect(mockExecuteRawUnsafe).not.toHaveBeenCalled();
+      expect(execFileSync).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts distinct database names of exactly 63 bytes', async () => {
+    process.env.DATABASE_URL = `postgresql://localhost/${'a'.repeat(63)}`;
+    process.env.TEST_DATABASE_URL = `postgresql://localhost/${'b'.repeat(58)}_test?schema=warehouse_api`;
+
+    await globalSetup();
+
+    expect(mockExecuteRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(execFileSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a test name that PostgreSQL would truncate to the application name', async () => {
+    const applicationName = 'a'.repeat(63);
+    process.env.DATABASE_URL = `postgresql://localhost/${applicationName}`;
+    process.env.TEST_DATABASE_URL = `postgresql://localhost/${applicationName}_test?schema=warehouse_api`;
+
+    await expect(globalSetup()).rejects.toThrow();
+    expect(PrismaClient).not.toHaveBeenCalled();
+    expect(mockExecuteRawUnsafe).not.toHaveBeenCalled();
+    expect(execFileSync).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'schema=warehouse_api&schema=public',
+    'schema=public&schema=warehouse_api',
+    'schema=warehouse_api&schema=warehouse_api',
+    'schema=&schema=warehouse_api',
+    'schema=warehouse_api&%73chema=public',
+  ])(
+    'rejects duplicate schema parameters before connecting: %s',
+    async (query) => {
+      process.env.TEST_DATABASE_URL = `postgresql://localhost/warehouse_test?${query}`;
+
+      await expect(globalSetup()).rejects.toThrow(/exactly one/i);
+      expect(PrismaClient).not.toHaveBeenCalled();
+      expect(mockExecuteRawUnsafe).not.toHaveBeenCalled();
+      expect(execFileSync).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(['User', 'Warehouse'])(
     'stops before deleting the test schema when public.%s exists',

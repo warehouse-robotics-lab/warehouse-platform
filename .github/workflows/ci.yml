@@ -124,3 +124,5 @@ jobs:
         run: pnpm --filter @warehouse/api prisma:migrate:deploy
       - run: pnpm --filter @warehouse/api test:e2e
       - run: pnpm --filter @warehouse/api test:integration
+        env:
+          RUN_DB_ALIAS_TEST: "1"

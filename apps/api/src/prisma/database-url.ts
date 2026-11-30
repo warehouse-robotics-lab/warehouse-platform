@@ -26,6 +26,8 @@ export function mayBeSameDatabase(first: string, second: string): boolean {
   const unambiguousName = /^[A-Za-z0-9_-]+$/;
 
   return (
+    Buffer.byteLength(firstLocation.database, 'utf8') > 63 ||
+    Buffer.byteLength(secondLocation.database, 'utf8') > 63 ||
     !unambiguousName.test(firstLocation.database) ||
     !unambiguousName.test(secondLocation.database) ||
     firstLocation.database === secondLocation.database

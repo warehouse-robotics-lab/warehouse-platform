@@ -28,7 +28,15 @@ function readTestDatabase(): {
   }
 
   const { database: databaseName } = getDatabaseLocation(databaseUrl);
-  const schema = new URL(databaseUrl).searchParams.get('schema');
+  const schemas = new URL(databaseUrl).searchParams.getAll('schema');
+
+  if (schemas.length !== 1) {
+    throw new Error(
+      'TEST_DATABASE_URL must include exactly one non-public ?schema= parameter.',
+    );
+  }
+
+  const [schema] = schemas;
 
   if (!databaseName.endsWith('_test')) {
     throw new Error(
@@ -63,7 +71,7 @@ function readTestDatabase(): {
 
   if (mayBeSameDatabase(applicationDatabaseUrl, databaseUrl)) {
     throw new Error(
-      'DATABASE_URL and TEST_DATABASE_URL may refer to the same database. Use distinct, unambiguous database names.',
+      'DATABASE_URL and TEST_DATABASE_URL may refer to the same database. Use distinct, unambiguous database names of at most 63 bytes.',
     );
   }
 

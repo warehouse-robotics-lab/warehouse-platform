@@ -3,12 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import globalSetup from './integration.global-setup';
 
-const hostname = process.env.TEST_DATABASE_URL
-  ? new URL(process.env.TEST_DATABASE_URL).hostname
-  : '';
-const localDatabaseTest = ['localhost', '127.0.0.1'].includes(hostname)
-  ? it
-  : it.skip;
+const localDatabaseTest = process.env.RUN_DB_ALIAS_TEST === '1' ? it : it.skip;
 
 localDatabaseTest(
   'preserves data when two addresses point to the same database',
@@ -21,6 +16,10 @@ localDatabaseTest(
     const testUrl = new URL(originalTestDatabaseUrl);
     testUrl.searchParams.delete('schema');
     const alternateUrl = new URL(testUrl);
+
+    if (!['localhost', '127.0.0.1'].includes(testUrl.hostname)) {
+      throw new Error('RUN_DB_ALIAS_TEST requires localhost or 127.0.0.1.');
+    }
 
     alternateUrl.hostname =
       testUrl.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
