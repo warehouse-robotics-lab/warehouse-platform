@@ -135,8 +135,8 @@ apps/
   simulation/          # Node.js: исполнение симуляции
 packages/
   contracts/           # Общие контракты — инструмент обсуждается
-  warehouse-renderer/  # Компонент карты — библиотека обсуждается
   simulation-core/     # Тестовая основа чистого ядра; поведение ещё не реализовано
+  warehouse-renderer/  # Сетка склада на Konva для Web
 docs/
   adr/                 # Архитектурные решения и их статус
 ```
@@ -195,6 +195,8 @@ pnpm typecheck
 pnpm build
 pnpm test
 ```
+
+Задание `Test` запускает модульные тесты API и Web. У Simulation пока нет скрипта `test`.
 
 В отличие от unit-тестов, database-проверки требуют подготовленной PostgreSQL,
 баз `warehouse` и `warehouse_test`, а также `DATABASE_URL` и
