@@ -1,0 +1,301 @@
+import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import { AppModule } from '../src/app.module';
+import { getDatabaseSchema } from '../src/prisma/database-url';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+// Test-only contract for the future generated delegate. The table assertion
+// below runs before accessing it; no Warehouse implementation is added here.
+interface WarehouseRow {
+  uuid: string;
+  name: string;
+  ownerUuid: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface WarehouseDelegate {
+  create(args: {
+    data: Pick<WarehouseRow, 'name' | 'ownerUuid'> &
+      Partial<Pick<WarehouseRow, 'uuid' | 'createdAt' | 'updatedAt'>>;
+  }): Promise<WarehouseRow>;
+  findUnique(args: { where: { uuid: string } }): Promise<WarehouseRow | null>;
+  findMany(args: {
+    where: { ownerUuid: string };
+    orderBy: Array<{ createdAt?: 'desc'; uuid?: 'desc' }>;
+  }): Promise<WarehouseRow[]>;
+  update(args: {
+    where: { uuid: string };
+    data: { name: string };
+  }): Promise<WarehouseRow>;
+  deleteMany(args: {
+    where: { ownerUuid: { in: string[] } };
+  }): Promise<{ count: number }>;
+}
+
+function warehouseDelegate(client: PrismaService): WarehouseDelegate {
+  return (client as unknown as { warehouse: WarehouseDelegate }).warehouse;
+}
+
+describe('Warehouse persistence integration', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let config: ConfigService;
+  let schema: string;
+
+  beforeAll(async () => {
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+    prisma = app.get(PrismaService);
+
+    config = app.get(ConfigService);
+    const databaseUrl = config.getOrThrow<string>('DATABASE_URL');
+    const configuredSchema = getDatabaseSchema(databaseUrl);
+    if (!configuredSchema || configuredSchema.toLowerCase() === 'public') {
+      throw new Error(
+        'Warehouse integration tests require a non-public schema.',
+      );
+    }
+    schema = configuredSchema;
+  });
+
+  afterAll(async () => {
+    if (app) {
+      await app.close();
+    }
+  });
+
+  async function expectWarehouseTable(): Promise<void> {
+    const tables = await prisma.$queryRaw<Array<{ table_name: string }>>`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = ${schema}
+        AND table_name = 'Warehouse'
+        AND table_type = 'BASE TABLE'
+    `;
+
+    expect(tables).toEqual([{ table_name: 'Warehouse' }]);
+  }
+
+  it('has the Warehouse table in the configured test schema', async () => {
+    await expectWarehouseTable();
+  });
+
+  describe('model contract after the Warehouse migration', () => {
+    let warehouses: WarehouseDelegate;
+    let ownerA: string;
+    let ownerB: string;
+    let createdOwners: string[];
+
+    beforeEach(async () => {
+      createdOwners = [];
+      await expectWarehouseTable();
+      expect('warehouse' in prisma).toBe(true);
+      warehouses = warehouseDelegate(prisma);
+
+      for (const name of ['Owner A', 'Owner B']) {
+        const owner = await prisma.user.create({
+          data: {
+            email: `warehouse-${randomUUID()}@example.com`,
+            password: 'test-password-hash',
+            name,
+          },
+        });
+        createdOwners.push(owner.uuid);
+      }
+      [ownerA, ownerB] = createdOwners;
+    });
+
+    afterEach(async () => {
+      if (createdOwners.length > 0) {
+        await warehouses.deleteMany({
+          where: { ownerUuid: { in: createdOwners } },
+        });
+        await prisma.user.deleteMany({
+          where: { uuid: { in: createdOwners } },
+        });
+      }
+    });
+
+    it('generates a canonical UUID and server timestamps on create', async () => {
+      const before = Date.now();
+      const row = await warehouses.create({
+        data: { name: 'Основной склад', ownerUuid: ownerA },
+      });
+      const after = Date.now();
+
+      expect(row.uuid).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      );
+      expect(row.ownerUuid).toBe(ownerA);
+      for (const timestamp of [row.createdAt, row.updatedAt]) {
+        expect(timestamp).toBeInstanceOf(Date);
+        // PostgreSQL and the Node process may have slightly different clocks.
+        expect(timestamp.getTime()).toBeGreaterThanOrEqual(before - 5000);
+        expect(timestamp.getTime()).toBeLessThanOrEqual(after + 5000);
+      }
+      // No invariant requires createdAt and updatedAt to be equal.
+    });
+
+    it('updates updatedAt while preserving createdAt on rename', async () => {
+      const oldTime = new Date('2026-01-01T00:00:00.000Z');
+      const row = await warehouses.create({
+        data: {
+          name: 'До переименования',
+          ownerUuid: ownerA,
+          createdAt: oldTime,
+          updatedAt: oldTime,
+        },
+      });
+
+      const renamed = await warehouses.update({
+        where: { uuid: row.uuid },
+        data: { name: 'После переименования' },
+      });
+
+      expect(renamed.name).toBe('После переименования');
+      expect(renamed.createdAt).toEqual(oldTime);
+      expect(renamed.updatedAt.getTime()).toBeGreaterThan(oldTime.getTime());
+    });
+
+    it('round-trips an already normalized name and preserves its internal tab', async () => {
+      const row = await warehouses.create({
+        data: { name: 'Основной\tсклад', ownerUuid: ownerA },
+      });
+
+      const stored = await warehouses.findUnique({ where: { uuid: row.uuid } });
+      expect(stored?.name).toBe('Основной\tсклад');
+    });
+
+    it('allows two warehouses with the same name for one owner', async () => {
+      const first = await warehouses.create({
+        data: { name: 'Основной склад', ownerUuid: ownerA },
+      });
+      const second = await warehouses.create({
+        data: { name: 'Основной склад', ownerUuid: ownerA },
+      });
+
+      expect(second.uuid).not.toBe(first.uuid);
+      expect(
+        await warehouses.findUnique({ where: { uuid: first.uuid } }),
+      ).toEqual(first);
+      expect(
+        await warehouses.findUnique({ where: { uuid: second.uuid } }),
+      ).toEqual(second);
+    });
+
+    it('preserves the warehouse after reconnecting with a new Prisma client', async () => {
+      const row = await warehouses.create({
+        data: { name: 'Сохранённый склад', ownerUuid: ownerA },
+      });
+      await prisma.$disconnect();
+      const reconnected = new PrismaService(config);
+
+      try {
+        await reconnected.$connect();
+        expect(
+          await warehouseDelegate(reconnected).findUnique({
+            where: { uuid: row.uuid },
+          }),
+        ).toEqual(row);
+      } finally {
+        await reconnected.$disconnect();
+        await prisma.$connect();
+      }
+    });
+
+    it('returns only rows matching the explicit owner filter', async () => {
+      const own = await warehouses.create({
+        data: { name: 'Склад A', ownerUuid: ownerA },
+      });
+      const foreign = await warehouses.create({
+        data: { name: 'Склад B', ownerUuid: ownerB },
+      });
+
+      const orderBy = [{ createdAt: 'desc' }, { uuid: 'desc' }] as const;
+      expect(
+        await warehouses.findMany({
+          where: { ownerUuid: ownerA },
+          orderBy: [...orderBy],
+        }),
+      ).toEqual([own]);
+      expect(
+        await warehouses.findMany({
+          where: { ownerUuid: ownerB },
+          orderBy: [...orderBy],
+        }),
+      ).toEqual([foreign]);
+    });
+
+    it('rejects a warehouse whose owner does not exist', async () => {
+      await expect(
+        warehouses.create({
+          data: { name: 'Без владельца', ownerUuid: randomUUID() },
+        }),
+      ).rejects.toMatchObject({ code: 'P2003' });
+    });
+
+    it('restricts deletion of an owner and preserves the warehouse', async () => {
+      const row = await warehouses.create({
+        data: { name: 'Склад владельца', ownerUuid: ownerA },
+      });
+
+      await expect(
+        prisma.user.delete({ where: { uuid: ownerA } }),
+      ).rejects.toMatchObject({ code: 'P2003' });
+      expect(
+        await prisma.user.findUnique({ where: { uuid: ownerA } }),
+      ).not.toBeNull();
+      expect(
+        await warehouses.findUnique({ where: { uuid: row.uuid } }),
+      ).toEqual(row);
+
+      const rules = await prisma.$queryRaw<Array<{ delete_rule: string }>>`
+        SELECT rc.delete_rule
+        FROM information_schema.referential_constraints rc
+        JOIN information_schema.key_column_usage kcu
+          ON kcu.constraint_catalog = rc.constraint_catalog
+         AND kcu.constraint_schema = rc.constraint_schema
+         AND kcu.constraint_name = rc.constraint_name
+        WHERE kcu.table_schema = ${schema}
+          AND kcu.table_name = 'Warehouse'
+          AND kcu.column_name = 'ownerUuid'
+      `;
+      expect(rules).toEqual([{ delete_rule: 'RESTRICT' }]);
+    });
+
+    it('orders explicit timestamps and breaks ties by uuid descending', async () => {
+      const earlier = new Date('2026-01-01T00:00:00.000Z');
+      const later = new Date('2026-01-02T00:00:00.000Z');
+      const olderUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed7';
+      const lowerUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed5';
+      const higherUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed6';
+
+      for (const [uuid, createdAt] of [
+        [lowerUuid, later],
+        [olderUuid, earlier],
+        [higherUuid, later],
+      ] as const) {
+        await warehouses.create({
+          data: { uuid, name: 'Склад', ownerUuid: ownerA, createdAt },
+        });
+      }
+
+      const rows = await warehouses.findMany({
+        where: { ownerUuid: ownerA },
+        orderBy: [{ createdAt: 'desc' }, { uuid: 'desc' }],
+      });
+      expect(rows.map(({ uuid }) => uuid)).toEqual([
+        higherUuid,
+        lowerUuid,
+        olderUuid,
+      ]);
+    });
+  });
+});
