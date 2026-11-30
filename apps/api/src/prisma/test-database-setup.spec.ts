@@ -33,6 +33,45 @@ describe('test database setup public schema protection', () => {
     process.env = { ...originalEnvironment };
   });
 
+  it.each([
+    ['DATABASE_URL', 'socket://localhost/warehouse?db=warehouse_test'],
+    ['DATABASE_URL', 'mysql://localhost/warehouse'],
+    [
+      'TEST_DATABASE_URL',
+      'socket://localhost/warehouse_test?db=warehouse&schema=warehouse_api',
+    ],
+    [
+      'TEST_DATABASE_URL',
+      'mysql://localhost/warehouse_test?schema=warehouse_api',
+    ],
+  ])(
+    'rejects an unsupported protocol in %s before connecting',
+    async (name, url) => {
+      process.env[name] = url;
+
+      await expect(globalSetup()).rejects.toThrow(/postgres/i);
+      expect(PrismaClient).not.toHaveBeenCalled();
+      expect(mockQueryRaw).not.toHaveBeenCalled();
+      expect(mockExecuteRawUnsafe).not.toHaveBeenCalled();
+      expect(execFileSync).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['postgres', 'postgres'],
+    ['postgres', 'postgresql'],
+    ['postgresql', 'postgres'],
+    ['postgresql', 'postgresql'],
+  ])('accepts %s and %s database URLs', async (appProtocol, testProtocol) => {
+    process.env.DATABASE_URL = `${appProtocol}://localhost/warehouse`;
+    process.env.TEST_DATABASE_URL = `${testProtocol}://localhost/warehouse_test?schema=warehouse_api`;
+
+    await globalSetup();
+
+    expect(mockExecuteRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(execFileSync).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects the same database name even when the hosts differ', async () => {
     process.env.DATABASE_URL =
       'postgresql://warehouse:warehouse@localhost:5433/warehouse_test';

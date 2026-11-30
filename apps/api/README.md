@@ -34,7 +34,7 @@ cp apps/api/.env.example apps/api/.env
 | --- | --- | --- |
 | `PORT` | `3001` | Порт HTTP-сервера; целое число от `1` до `65535`. |
 | `DATABASE_URL` | — | Строка подключения PostgreSQL; обязательна, начинается с `postgresql://` или `postgres://`. |
-| `TEST_DATABASE_URL` | — | Отдельная база для `test:integration` и `test:e2e`; обязательна для обоих наборов. |
+| `TEST_DATABASE_URL` | — | Отдельная база для `test:integration` и `test:e2e`; обязательна для обоих наборов, начинается с `postgresql://` или `postgres://`. |
 | `RUN_DB_ALIAS_TEST` | `0` | Установите `1`, чтобы локально выполнить проверку двух адресов одной базы. |
 
 Приложение не запустится, если `PORT` или `DATABASE_URL` имеют недопустимое значение.

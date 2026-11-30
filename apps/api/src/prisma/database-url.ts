@@ -13,6 +13,10 @@ export function getDatabaseSchema(databaseUrl: string): string | undefined {
 export function getDatabaseLocation(databaseUrl: string): DatabaseLocation {
   const url = new URL(databaseUrl);
 
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    throw new Error('Database URL must use postgres:// or postgresql://.');
+  }
+
   return {
     host: url.hostname.toLowerCase(),
     port: url.port || '5432',
