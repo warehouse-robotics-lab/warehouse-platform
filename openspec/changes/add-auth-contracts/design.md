@@ -56,7 +56,9 @@ Zod для окружения, но не имеет Swagger и контракт�
 - `ERROR_MESSAGES`, `FIELD_CODE_ORDER`, `EMAIL_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`,
   `PASSWORD_MAX_LENGTH`, `NAME_MIN_LENGTH`, `NAME_MAX_LENGTH`;
 - `normalizeEmail`, `normalizeName`, `orderFieldCodes`, `createErrorResponse`;
-- `validateRegisterRequest`, `validateLoginRequest`, `ValidationResult`.
+- `validateRegisterRequest`, `validateLoginRequest`,
+  `ValidationResult<T> = T | ErrorResponse`: успех возвращает нормализованные данные,
+  ошибка — тело ошибки; различие — по полю `code`.
 
 Пакет не знает про NestJS, Redis, cookie и HTTP. Он описывает данные и правила,
 которые одинаково нужны API и Web.
@@ -103,9 +105,10 @@ JSON остаются в B2: контракт принимает уже разо
 - **Имя:** удаляются крайние пробелы, внутренние пробелы сохраняются. После обрезки —
   от 2 до 64 кодовых точек. Пустое значение — `REQUIRED`, иначе `NAME_TOO_SHORT` или
   `NAME_TOO_LONG`.
-- **Сохранение значений:** нормализованные email и имя возвращаются в `data`; исходный
-  пароль не обрезается, не приводится к регистру и не заменяется — он возвращается как
-  есть. Хеширование и проверка хеша — B3.
+- **Сохранение значений:** при успехе валидатор возвращает объект данных с
+  нормализованными email и именем; исходный пароль не обрезается, не приводится к регистру
+  и не заменяется — он возвращается как есть. При нарушении возвращается тело ошибки
+  (`ErrorResponse`). Хеширование и проверка хеша — B3.
 
 Длина считается через `Array.from(value).length` (кодовые точки), а не через
 `String.length`. Это защищает кириллицу и символы вне BMP от ложных ограничений.
@@ -143,7 +146,9 @@ JSON остаются в B2: контракт принимает уже разо
 `fields` допускается только у `VALIDATION_FAILED` (обязателен) и
 `EMAIL_ALREADY_TAKEN` (обязателен, `{ email: ["EMAIL_ALREADY_TAKEN"] }`). У остальных
 кодов `fields` отсутствует. `errorResponseByCode` содержит отдельную схему для каждого
-кода, `errorResponseSchema` — их объединение. `createErrorResponse` подставляет текст из
+кода, `errorResponseSchema` — их объединение. Схемы фиксируют и `code`, и `message` из
+справочника; коды в `fields` — только из `fieldCodeSchema`; у `EMAIL_ALREADY_TAKEN` в
+`fields.email` ровно один код. `createErrorResponse` подставляет текст из
 справочника и сортирует коды.
 
 Коды нарушений полей отдельного сообщения не имеют: текст для них выбирает клиент.

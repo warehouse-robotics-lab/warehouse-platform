@@ -110,20 +110,25 @@ describe("error contract", () => {
     };
     assert.deepEqual(errorResponseByCode.EMAIL_ALREADY_TAKEN.parse(body), body);
     assert.deepEqual(errorResponseSchema.parse(body), body);
-    assert.equal(
-      errorResponseByCode.EMAIL_ALREADY_TAKEN.safeParse({
+    const variants: Record<string, unknown>[] = [
+      {
         ...body,
-        fields: { email: ["EMAIL_INVALID"] },
-      }).success,
-      false,
-    );
-    assert.equal(
-      errorResponseByCode.EMAIL_ALREADY_TAKEN.safeParse({
-        code: "EMAIL_ALREADY_TAKEN",
-        message: "Адрес уже зарегистрирован",
-      }).success,
-      false,
-    );
+        fields: {
+          email: ["EMAIL_ALREADY_TAKEN", "EMAIL_ALREADY_TAKEN"],
+        },
+      },
+      { ...body, fields: { email: ["UNKNOWN_CODE"] } },
+      { ...body, fields: { email: ["EMAIL_INVALID"] } },
+      { ...body, message: "Адрес занят" },
+      { code: "EMAIL_ALREADY_TAKEN", message: "Адрес уже зарегистрирован" },
+    ];
+    for (const variant of variants) {
+      assert.equal(
+        errorResponseByCode.EMAIL_ALREADY_TAKEN.safeParse(variant).success,
+        false,
+      );
+      assert.equal(errorResponseSchema.safeParse(variant).success, false);
+    }
   });
 
   it("parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields", () => {
@@ -148,13 +153,27 @@ describe("error contract", () => {
       errorResponseByCode.VALIDATION_FAILED.parse(validationFailed),
       validationFailed,
     );
-    assert.equal(
-      errorResponseByCode.VALIDATION_FAILED.safeParse({
+    const variants: Record<string, unknown>[] = [
+      {
         code: "VALIDATION_FAILED",
         message: "Проверьте поля формы",
-      }).success,
-      false,
-    );
+      },
+      { ...validationFailed, fields: { email: ["UNKNOWN_CODE"] } },
+      { ...validationFailed, message: "Проверьте данные формы" },
+      { code: "INVALID_REQUEST", message: "Прочее сообщение" },
+      { ...invalidRequest, fields: { email: ["REQUIRED"] } },
+    ];
+    for (const variant of variants) {
+      assert.equal(
+        errorResponseByCode.VALIDATION_FAILED.safeParse(variant).success,
+        false,
+      );
+      assert.equal(
+        errorResponseByCode.INVALID_REQUEST.safeParse(variant).success,
+        false,
+      );
+      assert.equal(errorResponseSchema.safeParse(variant).success, false);
+    }
   });
 
   it("parses both login 429 bodies", () => {
@@ -207,6 +226,7 @@ describe("error contract", () => {
       "name",
       "uuid",
     ]);
+    assert.deepEqual(Object.keys(userResponseSchema.parse({ user })), ["user"]);
     for (const key of ["password", "passwordHash", "hash", "sessionId"]) {
       assert.equal(
         userSchema.safeParse({ ...user, [key]: "secret" }).success,
@@ -216,6 +236,11 @@ describe("error contract", () => {
       assert.equal(
         userResponseSchema.safeParse({ user: { ...user, [key]: "secret" } })
           .success,
+        false,
+        key,
+      );
+      assert.equal(
+        userResponseSchema.safeParse({ user, [key]: "secret" }).success,
         false,
         key,
       );

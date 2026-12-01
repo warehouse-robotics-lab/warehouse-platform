@@ -112,6 +112,12 @@ describe("validateRegisterRequest", () => {
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
+  it("accepts a password with non-ASCII letters and digit", () => {
+    const password = "Жж٣!Жжжж";
+    const result = validateRegisterRequest(register({ password }));
+    assert.deepEqual(result, { ...base, password });
+  });
+
   it("preserves leading and trailing spaces in the password", () => {
     const password = "  Ab1!def  ";
     const result = validateRegisterRequest(register({ password }));
@@ -136,6 +142,16 @@ describe("validateRegisterRequest", () => {
     const result = validateRegisterRequest(
       register({ email: "us er@example.com" }),
     );
+    assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
+  it("rejects an email with an empty local part", () => {
+    const result = validateRegisterRequest(register({ email: "@example.com" }));
+    assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
+  it("rejects an email with an empty domain", () => {
+    const result = validateRegisterRequest(register({ email: "user@" }));
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 

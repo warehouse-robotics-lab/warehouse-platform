@@ -25,14 +25,17 @@
 | Состав пароля: без строчной буквы | `register-validation.test.ts` → `rejects a password without a lowercase letter` |
 | Состав пароля: без специального символа | `register-validation.test.ts` → `rejects a password without a special character` |
 | Пробел не заменяет специальный символ | `register-validation.test.ts` → `does not treat a space as a special character` |
+| Пароль с не-ASCII буквами и цифрой | `register-validation.test.ts` → `accepts a password with non-ASCII letters and digit` |
 | Пароль не изменяется | `register-validation.test.ts` → `preserves leading and trailing spaces in the password`; `login-validation.test.ts` → `preserves the password exactly` |
 | Нормализация email | `register-validation.test.ts` → `normalizes email edge spaces and case`; `login-validation.test.ts` → `normalizes email edge spaces` |
 | Email без символа @ | `register-validation.test.ts` → `rejects an email without @`; `login-validation.test.ts` → `rejects an email without @` |
-| Email с пробелом внутри | `register-validation.test.ts` → `rejects an email with an inner space` |
+| Email с пробелом внутри | `register-validation.test.ts` → `rejects an email with an inner space`; `login-validation.test.ts` → `rejects an email with an inner space` |
+| Email с пустой локальной частью | `register-validation.test.ts` → `rejects an email with an empty local part`; `login-validation.test.ts` → `rejects an email with an empty local part` |
+| Email с пустым доменом | `register-validation.test.ts` → `rejects an email with an empty domain`; `login-validation.test.ts` → `rejects an email with an empty domain` |
 | Пустой email | `register-validation.test.ts` → `returns only REQUIRED for empty field values` |
 | Слишком длинный email | `register-validation.test.ts` → `rejects an email of 255 code points`; `login-validation.test.ts` → `rejects an email longer than 254 code points` |
 | Граница email: 254 кодовых точки | `register-validation.test.ts` → `accepts an email of exactly 254 code points` |
-| Граница email после нормализации | `register-validation.test.ts` → `accepts an email of 254 code points with edge spaces` |
+| Граница email после нормализации | `register-validation.test.ts` → `accepts an email of 254 code points with edge spaces`; `login-validation.test.ts` → `accepts an email of 254 code points after normalization` |
 | Домен без точки | `register-validation.test.ts` → `accepts an email without a dot in the domain` |
 | Имя короче минимума | `register-validation.test.ts` → `rejects a name of 1 code point` |
 | Пустое имя | `register-validation.test.ts` → `returns only REQUIRED for empty field values` |
@@ -60,10 +63,13 @@
 | Одинаковый текст для одного кода | `error-contract.test.ts` → `every top-level code message matches the catalog` |
 | Сообщение соответствует справочнику | `error-contract.test.ts` → `every top-level code message matches the catalog` |
 | Точное тело 409 | `error-contract.test.ts` → `parses the exact EMAIL_ALREADY_TAKEN body` |
+| Два кода `EMAIL_ALREADY_TAKEN` вместо одного | `error-contract.test.ts` → `parses the exact EMAIL_ALREADY_TAKEN body` |
 | Оба варианта 400 | `error-contract.test.ts` → `parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields` |
+| Неизвестный код поля и чужой message в 400 | `error-contract.test.ts` → `parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields` |
 | Оба кода 429 для входа | `error-contract.test.ts` → `parses both login 429 bodies` |
 | `fields` только там, где разрешён | `error-contract.test.ts` → `rejects fields for every error code that does not allow them` |
 | Ответ не содержит пароль | `error-contract.test.ts` → `keeps password, hash and session id out of the user object` |
+| Секреты на уровне обёртки `{ user }` | `error-contract.test.ts` → `keeps password, hash and session id out of the user object` |
 | Состав объекта пользователя | `error-contract.test.ts` → `accepts a valid user object`; `accepts createdAt with Z`; `accepts createdAt with +00:00` |
 | Неверные учётные данные без кодов нарушений | `error-contract.test.ts` → `createErrorResponse returns code and message without fields for INVALID_CREDENTIALS` |
 | Ответ регистрации содержит код нарушения | `register-validation.test.ts` → `returns all invalid fields in the documented shape` |
@@ -80,7 +86,7 @@
 | Схемы запросов из `@warehouse/contracts` | `auth-openapi.spec.ts` → `uses the request schemas from @warehouse/contracts` | Change 1 |
 | Схема успешного ответа пользователя | `auth-openapi.spec.ts` → `uses the success response schema from @warehouse/contracts` | Change 1 |
 | Схемы ошибок из `@warehouse/contracts` | `auth-openapi.spec.ts` → `uses the error response schemas from @warehouse/contracts` | Change 1 |
-| `POST /auth/logout` без тела | `auth-openapi.spec.ts` → `documents logout without a request body` | Change 1 |
+| `POST /auth/logout` без тела запроса и `204` без тела | `auth-openapi.spec.ts` → `documents logout without a request body` | Change 1 |
 | Статусы регистрации | `auth-openapi.spec.ts` → `documents all register responses` | B6, B9, B4, B2 |
 | Статусы входа | `auth-openapi.spec.ts` → `documents all login responses` | B7, B9, B4, B2 |
 | Статусы выхода | `auth-openapi.spec.ts` → `documents all logout responses` | B8, B4, B2 |
@@ -90,15 +96,15 @@
 | `Allow` у `405` | `auth-openapi.spec.ts` → `adds Allow to 405 responses` | B2 |
 | Cookie сессии при регистрации и входе | `auth-openapi.spec.ts` → `sets the session cookie on register and login` | B4 |
 | Cookie-аутентификация `GET /users/current` | `auth-openapi.spec.ts` → `requires cookie authentication for GET /users/current` | B4, B5 |
-| Перевыдача cookie при `GET /users/current` | `auth-openapi.spec.ts` → `reissues the cookie on GET /users/current` | B4 |
-| Сброс cookie при выходе `204` | `auth-openapi.spec.ts` → `resets the cookie on logout 204` | B4 |
+| Перевыдача cookie при `GET /users/current` (меньший остаток из неактивности и абсолютного срока) | `auth-openapi.spec.ts` → `reissues the cookie on GET /users/current` | B4 |
+| Сброс cookie при выходе `204` (`warehouse_session`, пустое значение, `Max-Age=0`) | `auth-openapi.spec.ts` → `resets the cookie on logout 204` | B4 |
 | Отсутствие сброса cookie при выходе `503` | `auth-openapi.spec.ts` → `does not reset the cookie on logout 503` | B4 |
 | Длина после нормализации | `auth-openapi.spec.ts` → `describes normalization instead of raw minLength and maxLength` | Change 1 |
 | Точное тело `409` | `auth-openapi.spec.ts` → `binds register 409 to EMAIL_ALREADY_TAKEN with the exact body` | Change 1 |
 | Оба варианта `400` | `auth-openapi.spec.ts` → `binds register and login 400 to INVALID_REQUEST and VALIDATION_FAILED` | Change 1 |
 | Оба кода `429` для входа | `auth-openapi.spec.ts` → `binds login 429 to TOO_MANY_ATTEMPTS and EMAIL_RATE_LIMITED` | Change 1 |
 | `fields` только там, где разрешён | `auth-openapi.spec.ts` → `does not allow fields for codes that forbid them` | Change 1 |
-| Нет пароля, хеша и ID сессии в `{ user }` | `auth-openapi.spec.ts` → `keeps password, hash and session id out of the user object` | Change 1 |
+| Нет пароля, хеша и ID сессии в `{ user }` и на уровне обёртки | `auth-openapi.spec.ts` → `keeps password, hash and session id out of the user object` | Change 1 |
 | Пример `createdAt` с `Z` | `auth-openapi.spec.ts` → `shows createdAt with Z in the example` | Change 1 |
 | Пометка «контракт без реализации» | `auth-openapi.spec.ts` → `marks operations as contract-only` | Change 1 |
 | Схемы компонентов из Zod | `auth-openapi.spec.ts` → `generates component schemas from the Zod contracts` | Change 1 |

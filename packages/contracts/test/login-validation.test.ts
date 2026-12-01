@@ -57,11 +57,33 @@ describe("validateLoginRequest", () => {
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
+  it("rejects an email with an inner space", () => {
+    const result = validateLoginRequest(login({ email: "us er@example.com" }));
+    assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
+  it("rejects an email with an empty local part", () => {
+    const result = validateLoginRequest(login({ email: "@example.com" }));
+    assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
+  it("rejects an email with an empty domain", () => {
+    const result = validateLoginRequest(login({ email: "user@" }));
+    assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
   it("rejects an email longer than 254 code points", () => {
     const email = `${"a".repeat(250)}@b.co`;
     assert.equal(Array.from(email).length, 255);
     const result = validateLoginRequest(login({ email }));
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
+  });
+
+  it("accepts an email of 254 code points after normalization", () => {
+    const email = `${"a".repeat(249)}@b.co`;
+    assert.equal(Array.from(email).length, 254);
+    const result = validateLoginRequest(login({ email: `  ${email}  ` }));
+    assert.deepEqual(result, { ...base, email });
   });
 
   it("accepts a password that violates registration complexity", () => {

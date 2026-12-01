@@ -188,6 +188,7 @@ describe('auth OpenAPI document', () => {
 
   it('documents logout without a request body', () => {
     expect(at(operation('logout'), 'requestBody')).toBeUndefined();
+    expect(at(response('logout', '204'), 'content')).toBeUndefined();
   });
 
   it('documents all register responses', () => {
@@ -283,12 +284,17 @@ describe('auth OpenAPI document', () => {
     expect(documented).toContain('warehouse_session');
     expect(documented).toContain('Max-Age');
     expect(documented).toMatch(/меньш/);
+    expect(documented).toMatch(/неактивност/i);
+    expect(documented).toMatch(/абсолют/i);
   });
 
   it('resets the cookie on logout 204', () => {
     const header = at(response('logout', '204'), 'headers', 'Set-Cookie');
     expect(header).toBeDefined();
-    expect(JSON.stringify(header)).toContain('Max-Age=0');
+    const documented = JSON.stringify(header);
+    expect(documented).toContain('warehouse_session');
+    expect(documented).toContain('Max-Age=0');
+    expect(documented).toMatch(/пуст/i);
   });
 
   it('does not reset the cookie on logout 503', () => {
@@ -359,7 +365,11 @@ describe('auth OpenAPI document', () => {
   });
 
   it('keeps password, hash and session id out of the user object', () => {
-    const user = at(responseSchema('current', '200'), 'properties', 'user');
+    const successSchema = responseSchema('current', '200');
+    expect(
+      Object.keys(at(successSchema, 'properties') as JsonObject).sort(),
+    ).toEqual(['user']);
+    const user = at(successSchema, 'properties', 'user');
     expect(Object.keys(at(user, 'properties') as JsonObject).sort()).toEqual([
       'createdAt',
       'email',
