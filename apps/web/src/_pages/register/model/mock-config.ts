@@ -10,5 +10,6 @@ export function parseRegistrationMockConfig(_env: {
   result: string | undefined;
   delayMs: string | undefined;
 }): RegistrationMockConfig {
-  return { ok: false };
+  // Постоянное значение: настройки по умолчанию без разбора переменных.
+  return { ok: true, result: "success", delayMs: 1500 };
 }
