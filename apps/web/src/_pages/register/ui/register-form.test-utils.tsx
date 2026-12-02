@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, vi, type Mock } from "vitest";
+import { renderToString } from "react-dom/server";
+import { expect, onTestFinished, vi, type Mock } from "vitest";
 
 import type {
   RegistrationData,
@@ -40,7 +41,7 @@ export const FIELD_ERROR_TEXTS = [
 /** Спиннер кнопки отправки (`SubmitButton`, design.md, решение 2). */
 export const SUBMIT_SPINNER_TEST_ID = "submit-button-spinner";
 
-type User = ReturnType<typeof userEvent.setup>;
+export type User = ReturnType<typeof userEvent.setup>;
 
 /**
  * Подменяет `matchMedia`: запросы `min-width` и `max-width` в px или rem
@@ -113,19 +114,18 @@ export function createControlledSubmit() {
 }
 
 /**
- * Рисует форму с управляемым обработчиком. На странице под формой стоит
- * ссылка «Войти», поэтому она добавлена и здесь: без неё нельзя проверить
- * фокус и порядок Tab. Обработчики не подменяются через `props`, поэтому
+ * Форма с управляемым обработчиком. На странице под формой стоит ссылка
+ * «Войти», поэтому она добавлена и здесь: без неё нельзя проверить фокус
+ * и порядок Tab. Обработчики не подменяются через `props`, поэтому
  * возвращённые `submitRegistration` и `onSuccess` — те, что получила форма.
  */
-export function renderRegisterForm(
-  props: Pick<RegisterFormProps, "configurationError"> = {},
+function createRegisterFormTree(
+  props: Pick<RegisterFormProps, "configurationError">,
 ) {
   const controlledSubmit = createControlledSubmit();
   const onSuccess = vi.fn();
-  const user = userEvent.setup();
 
-  const view = render(
+  const tree = (
     <>
       <RegisterForm
         submitRegistration={controlledSubmit.submitRegistration}
@@ -133,10 +133,42 @@ export function renderRegisterForm(
         {...props}
       />
       <a href="/login">Войти</a>
-    </>,
+    </>
   );
 
+  return { tree, controlledSubmit, onSuccess };
+}
+
+/** Рисует форму, сразу готовую к работе. */
+export function renderRegisterForm(
+  props: Pick<RegisterFormProps, "configurationError"> = {},
+) {
+  const { tree, controlledSubmit, onSuccess } = createRegisterFormTree(props);
+  const user = userEvent.setup();
+  const view = render(tree);
+
   return { ...view, ...controlledSubmit, onSuccess, user };
+}
+
+/**
+ * Вставляет в документ серверную разметку формы: так страница выглядит, пока
+ * JavaScript не загружен. `hydrate` подключает к этой разметке клиентский код,
+ * как это делает браузер, и форма становится готова к работе.
+ */
+export function renderServerRegisterForm() {
+  const { tree } = createRegisterFormTree({});
+  const container = document.createElement("div");
+
+  container.innerHTML = renderToString(tree);
+  document.body.append(container);
+  onTestFinished(() => container.remove());
+
+  async function hydrate() {
+    render(tree, { container, hydrate: true });
+    await flushAsync();
+  }
+
+  return { container, hydrate };
 }
 
 export const getNameField = () => screen.getByLabelText("Имя");
@@ -146,6 +178,12 @@ export const getPasswordField = () =>
 export const getSubmitButton = () =>
   screen.getByRole("button", { name: "Создать аккаунт" });
 export const getLoginLink = () => screen.getByRole("link", { name: "Войти" });
+export const getHintButton = () =>
+  screen.getByRole("button", { name: "Требования к паролю" });
+export const getShowPasswordButton = () =>
+  screen.getByRole("button", { name: "Показать пароль" });
+export const getHidePasswordButton = () =>
+  screen.getByRole("button", { name: "Скрыть пароль" });
 
 export function getForm() {
   const form = getNameField().closest("form");
