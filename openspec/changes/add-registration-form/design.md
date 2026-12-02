@@ -105,6 +105,8 @@ src/shared/ui/
   а не выходит за рамку (см. риски).
 - **`SubmitButton`** — `Button` с `aria-busy`, спиннером и подписью в `sr-only`
   во время ожидания: размер и доступное имя не меняются. Тот же приём, что в #66.
+  Подпись всегда в своём `<span>`. Спиннер — `aria-hidden`, тесты находят его
+  по `data-testid="submit-button-spinner"`, как во входе.
 - **Блокировка `SubmitButton` во время ожидания — `focusableWhenDisabled` Base UI,
   а не атрибут `disabled`.** Base UI ставит `aria-disabled="true"`, оставляет кнопку
   в порядке Tab и отменяет нажатие. С `disabled` браузер сбросил бы фокус с кнопки

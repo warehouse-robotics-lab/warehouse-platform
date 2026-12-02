@@ -1,6 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, vi } from "vitest";
+import { expect, vi, type Mock } from "vitest";
 
 import type {
   RegistrationData,
@@ -36,6 +36,9 @@ export const FIELD_ERROR_TEXTS = [
   "Максимум 36 символов",
   "Пароль не соответствует требованиям",
 ];
+
+/** Спиннер кнопки отправки (`SubmitButton`, design.md, решение 2). */
+export const SUBMIT_SPINNER_TEST_ID = "submit-button-spinner";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -112,9 +115,12 @@ export function createControlledSubmit() {
 /**
  * Рисует форму с управляемым обработчиком. На странице под формой стоит
  * ссылка «Войти», поэтому она добавлена и здесь: без неё нельзя проверить
- * фокус и порядок Tab.
+ * фокус и порядок Tab. Обработчики не подменяются через `props`, поэтому
+ * возвращённые `submitRegistration` и `onSuccess` — те, что получила форма.
  */
-export function renderRegisterForm(props: Partial<RegisterFormProps> = {}) {
+export function renderRegisterForm(
+  props: Pick<RegisterFormProps, "configurationError"> = {},
+) {
   const controlledSubmit = createControlledSubmit();
   const onSuccess = vi.fn();
   const user = userEvent.setup();
@@ -161,6 +167,64 @@ export async function fillForm(
   if (name) await user.type(getNameField(), name);
   if (email) await user.type(getEmailField(), email);
   if (password) await user.type(getPasswordField(), password);
+}
+
+/** Заполняет форму корректными значениями, отправляет и ждёт вызова обработчика. */
+export async function submitValidForm(
+  user: User,
+  submitRegistration: Mock<SubmitRegistration>,
+) {
+  await fillForm(user);
+  await user.click(getSubmitButton());
+  await waitFor(() => expect(submitRegistration).toHaveBeenCalled());
+}
+
+/** Даёт завершиться асинхронной проверке полей и обновлениям React. */
+export async function flushAsync() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/**
+ * Форма ждёт результата: кнопка заблокирована через `aria-disabled`, но без
+ * `disabled`, чтобы оставаться в фокусе; на экране только спиннер, подпись
+ * остаётся для вспомогательных технологий; поля только для чтения.
+ */
+export function expectPending() {
+  const button = getSubmitButton();
+
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).not.toBeDisabled();
+  expect(within(button).getByTestId(SUBMIT_SPINNER_TEST_ID)).toBeVisible();
+  expect(within(button).getByText("Создать аккаунт")).toHaveClass("sr-only");
+
+  for (const field of [getNameField(), getEmailField(), getPasswordField()]) {
+    expect(field).toHaveAttribute("readonly");
+  }
+}
+
+/** Форма не ждёт результата: кнопка доступна, спиннера нет, поля редактируются. */
+export function expectNotPending() {
+  const button = getSubmitButton();
+
+  expect(button).not.toHaveAttribute("aria-busy", "true");
+  expect(button).not.toHaveAttribute("aria-disabled", "true");
+  expect(button).toBeEnabled();
+  expect(within(button).getByText("Создать аккаунт")).not.toHaveClass(
+    "sr-only",
+  );
+
+  const spinner = within(button).queryByTestId(SUBMIT_SPINNER_TEST_ID);
+
+  if (spinner) {
+    expect(spinner).not.toBeVisible();
+  }
+
+  for (const field of [getNameField(), getEmailField(), getPasswordField()]) {
+    expect(field).not.toHaveAttribute("readonly");
+  }
 }
 
 /** Регулярное выражение, которое ищет текст как есть, без спецсимволов. */
