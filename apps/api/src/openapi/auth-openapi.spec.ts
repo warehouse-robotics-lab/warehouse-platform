@@ -243,20 +243,14 @@ describe('auth OpenAPI document', () => {
   });
 
   it('sets the session cookie on register and login', () => {
-    const registerSetCookie = at(
-      response('register', '201'),
-      'headers',
-      'Set-Cookie',
-    );
-    expect(registerSetCookie).toBeDefined();
-    expect(JSON.stringify(registerSetCookie)).toContain('warehouse_session');
-    const loginSetCookie = at(
-      response('login', '200'),
-      'headers',
-      'Set-Cookie',
-    );
-    expect(loginSetCookie).toBeDefined();
-    expect(JSON.stringify(loginSetCookie)).toContain('warehouse_session');
+    for (const [name, status] of [
+      ['register', '201'],
+      ['login', '200'],
+    ] as const) {
+      const header = at(response(name, status), 'headers', 'Set-Cookie');
+      expect(header).toBeDefined();
+      expect(String(at(header, 'example'))).toMatch(/^warehouse_session=[^;]/);
+    }
   });
 
   it('requires cookie authentication for GET /users/current', () => {
@@ -280,21 +274,21 @@ describe('auth OpenAPI document', () => {
   it('reissues the cookie on GET /users/current', () => {
     const header = at(response('current', '200'), 'headers', 'Set-Cookie');
     expect(header).toBeDefined();
-    const documented = JSON.stringify(header);
-    expect(documented).toContain('warehouse_session');
-    expect(documented).toContain('Max-Age');
-    expect(documented).toMatch(/меньш/);
-    expect(documented).toMatch(/неактивност/i);
-    expect(documented).toMatch(/абсолют/i);
+    const description = String(at(header, 'description'));
+    expect(description).toMatch(/меньше\w* из остатков/i);
+    expect(description).toMatch(/неактивност/i);
+    expect(description).toMatch(/абсолют/i);
+    const example = String(at(header, 'example'));
+    expect(example).toMatch(/^warehouse_session=[^;]/);
+    expect(example).toMatch(/Max-Age=\d+/);
   });
 
   it('resets the cookie on logout 204', () => {
     const header = at(response('logout', '204'), 'headers', 'Set-Cookie');
     expect(header).toBeDefined();
-    const documented = JSON.stringify(header);
-    expect(documented).toContain('warehouse_session');
-    expect(documented).toContain('Max-Age=0');
-    expect(documented).toMatch(/пуст/i);
+    const example = String(at(header, 'example'));
+    expect(example).toMatch(/^warehouse_session=;/);
+    expect(example).toContain('Max-Age=0');
   });
 
   it('does not reset the cookie on logout 503', () => {

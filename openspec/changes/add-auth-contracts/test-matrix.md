@@ -70,10 +70,12 @@
 | `fields` только там, где разрешён | `error-contract.test.ts` → `rejects fields for every error code that does not allow them` |
 | Ответ не содержит пароль | `error-contract.test.ts` → `keeps password, hash and session id out of the user object` |
 | Секреты на уровне обёртки `{ user }` | `error-contract.test.ts` → `keeps password, hash and session id out of the user object` |
+| Лишнее поле в `409.fields` и `status` в теле | `error-contract.test.ts` → `parses the exact EMAIL_ALREADY_TAKEN body`; `parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields` |
+| Неверный UUID и createdAt | `error-contract.test.ts` → `rejects a malformed uuid and createdAt` |
 | Состав объекта пользователя | `error-contract.test.ts` → `accepts a valid user object`; `accepts createdAt with Z`; `accepts createdAt with +00:00` |
 | Неверные учётные данные без кодов нарушений | `error-contract.test.ts` → `createErrorResponse returns code and message without fields for INVALID_CREDENTIALS` |
 | Ответ регистрации содержит код нарушения | `register-validation.test.ts` → `returns all invalid fields in the documented shape` |
-| Клиентская и серверная проверки совпадают | `field-rules.test.ts` → `constants match the agreed limits`; `error-contract.test.ts` → `exposes exactly one message per error code` |
+| Клиентская и серверная проверки совпадают — паритет Web/API не проверяется: общий источник констант и сообщений не проверяет обоих потребителей | `field-rules.test.ts` → `constants match the agreed limits`; `error-contract.test.ts` → `exposes exactly one message per error code` |
 
 ## Change 1: документация OpenAPI
 
@@ -94,7 +96,7 @@
 | `Cache-Control: no-store` | `auth-openapi.spec.ts` → `adds Cache-Control no-store to every response` | B2, B8 |
 | `Retry-After` у `429` | `auth-openapi.spec.ts` → `adds Retry-After to 429 responses` | B9 |
 | `Allow` у `405` | `auth-openapi.spec.ts` → `adds Allow to 405 responses` | B2 |
-| Cookie сессии при регистрации и входе | `auth-openapi.spec.ts` → `sets the session cookie on register and login` | B4 |
+| Cookie сессии при регистрации и входе (пример с непустым значением) | `auth-openapi.spec.ts` → `sets the session cookie on register and login` | B4 |
 | Cookie-аутентификация `GET /users/current` | `auth-openapi.spec.ts` → `requires cookie authentication for GET /users/current` | B4, B5 |
 | Перевыдача cookie при `GET /users/current` (меньший остаток из неактивности и абсолютного срока) | `auth-openapi.spec.ts` → `reissues the cookie on GET /users/current` | B4 |
 | Сброс cookie при выходе `204` (`warehouse_session`, пустое значение, `Max-Age=0`) | `auth-openapi.spec.ts` → `resets the cookie on logout 204` | B4 |

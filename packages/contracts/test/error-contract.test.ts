@@ -119,6 +119,13 @@ describe("error contract", () => {
       },
       { ...body, fields: { email: ["UNKNOWN_CODE"] } },
       { ...body, fields: { email: ["EMAIL_INVALID"] } },
+      {
+        ...body,
+        fields: {
+          email: ["EMAIL_ALREADY_TAKEN"],
+          password: ["REQUIRED"],
+        },
+      },
       { ...body, message: "Адрес занят" },
       { code: "EMAIL_ALREADY_TAKEN", message: "Адрес уже зарегистрирован" },
     ];
@@ -153,6 +160,11 @@ describe("error contract", () => {
       errorResponseByCode.VALIDATION_FAILED.parse(validationFailed),
       validationFailed,
     );
+    assert.deepEqual(errorResponseSchema.parse(invalidRequest), invalidRequest);
+    assert.deepEqual(
+      errorResponseSchema.parse(validationFailed),
+      validationFailed,
+    );
     const variants: Record<string, unknown>[] = [
       {
         code: "VALIDATION_FAILED",
@@ -162,6 +174,8 @@ describe("error contract", () => {
       { ...validationFailed, message: "Проверьте данные формы" },
       { code: "INVALID_REQUEST", message: "Прочее сообщение" },
       { ...invalidRequest, fields: { email: ["REQUIRED"] } },
+      { ...invalidRequest, status: 400 },
+      { ...validationFailed, status: 400 },
     ];
     for (const variant of variants) {
       assert.equal(
@@ -276,6 +290,24 @@ describe("error contract", () => {
         createdAt: "2026-01-15T10:30:00+00:00",
       }).success,
       true,
+    );
+  });
+
+  it("rejects a malformed uuid and createdAt", () => {
+    assert.equal(
+      userSchema.safeParse({ ...user, uuid: "not-a-uuid" }).success,
+      false,
+    );
+    assert.equal(
+      userSchema.safeParse({ ...user, createdAt: "not-a-date" }).success,
+      false,
+    );
+    assert.equal(
+      userSchema.safeParse({
+        ...user,
+        createdAt: "2026-01-15T10:30:00+03:00",
+      }).success,
+      false,
     );
   });
 });
