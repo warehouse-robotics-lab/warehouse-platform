@@ -125,7 +125,7 @@ apps/
   api/                 # NestJS: API, доступ и данные
   simulation/          # Node.js: исполнение симуляции
 packages/
-  contracts/           # Общие контракты — инструмент обсуждается
+  contracts/           # Общие Zod-контракты авторизации для API и Web
   warehouse-renderer/  # Сетка склада на Konva для Web
 docs/
   adr/                 # Архитектурные решения и их статус
@@ -147,7 +147,7 @@ pnpm --filter @warehouse/api test:e2e
 
 Turbo запускает соответствующие скрипты из `package.json` workspace-пакетов.
 `dev`, `build`, `typecheck` и `lint` выполняют задачи Web, API и Simulation.
-`test` запускает модульные тесты API и Web. У Simulation тестовый скрипт пока не объявлен.
+`test` запускает модульные тесты Contracts, API и Web. У Simulation тестовый скрипт пока не объявлен.
 `test:integration` проверяет API на отдельной тестовой базе из `TEST_DATABASE_URL`
 и сам применяет миграции в её выделенной схеме. `test:e2e` использует тот же
 setup и `TEST_DATABASE_URL`. Эти наборы запускаются последовательно: каждый
@@ -186,7 +186,7 @@ pnpm typecheck
 pnpm build
 pnpm test
 ```
-Задание `Test` запускает модульные тесты API и Web. У Simulation пока нет скрипта `test`.
+Задание `Test` запускает модульные тесты Contracts, API и Web. У Simulation пока нет скрипта `test`.
 
 В отличие от unit-тестов, database-проверки требуют запущенной PostgreSQL,
 одноразовой тестовой базы, а также `DATABASE_URL` и `TEST_DATABASE_URL`.

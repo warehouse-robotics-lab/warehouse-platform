@@ -152,6 +152,17 @@ pnpm prisma:migrate:deploy
 `pnpm prisma:generate` или `pnpm build`. `PrismaService` подключается к
 PostgreSQL при старте API и закрывает соединение при завершении приложения.
 
+Прямые команды пакета (`pnpm --filter @warehouse/api <script>` или команды из
+`apps/api`) не собирают workspace-зависимости автоматически. Перед `dev`,
+`build`, `lint`, `typecheck` и `test` соберите `@warehouse/contracts` из корня:
+
+```sh
+pnpm --filter @warehouse/contracts build
+```
+
+Корневые команды Turbo (`pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`,
+`pnpm test`) собирают зависимости автоматически.
+
 ## Запуск
 
 Запустите API в режиме наблюдения из каталога `apps/api`:
@@ -201,6 +212,9 @@ Swagger UI доступен по адресу `http://localhost:3001/docs`, а J
 ## Проверки
 
 Запускайте из каталога `apps/api`:
+
+Перед запуском команд ниже соберите `@warehouse/contracts` из корня репозитория,
+как описано в разделе Prisma.
 
 ```sh
 pnpm typecheck

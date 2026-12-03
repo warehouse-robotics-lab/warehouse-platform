@@ -6,10 +6,7 @@
         "^build"
       ],
       "cache": false,
-      "persistent": true,
-      "dependsOn": [
-        "^build"
-      ]
+      "persistent": true
     },
     "@warehouse/api#dev": {
       "cache": false,

@@ -25,15 +25,17 @@ Web подключает общий пакет `@warehouse/contracts`. Его с
 
 ## Команды
 
-Перед `dev`, `build` и `typecheck` соберите renderer, если каталога `packages/warehouse-renderer/dist` ещё нет:
+Перед прямым запуском команд Web соберите оба workspace-пакета, если их каталогов `dist` ещё нет:
 
 ```sh
+pnpm --filter @warehouse/contracts build
 pnpm --filter @warehouse/warehouse-renderer build
 ```
 
 Из корня репозитория:
 
 ```sh
+pnpm --filter @warehouse/contracts build
 pnpm --filter @warehouse/warehouse-renderer build
 pnpm --filter @warehouse/web dev
 pnpm --filter @warehouse/web build
@@ -41,9 +43,9 @@ pnpm --filter @warehouse/web typecheck
 pnpm --filter @warehouse/web lint
 ```
 
-Корневые `pnpm dev`, `pnpm build` и `pnpm typecheck` через Turbo сначала собирают зависимости Web, в том числе `@warehouse/warehouse-renderer`. Прямые команды внутри `apps/web` этого не делают. После сборки продакшен-сервер стартует командой `pnpm --filter @warehouse/web start`.
+Корневые `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck` и `pnpm test` через Turbo сначала собирают workspace-зависимости Web, включая `@warehouse/contracts` и `@warehouse/warehouse-renderer`. Прямые команды внутри `apps/web` этого не делают. После сборки продакшен-сервер стартует командой `pnpm --filter @warehouse/web start`.
 
-Из каталога `apps/web` скрипты пакета вызываются напрямую. Перед `dev`, `build` и `typecheck` сначала выполните из корня `pnpm --filter @warehouse/warehouse-renderer build`, затем:
+Из каталога `apps/web` скрипты пакета вызываются напрямую. Перед `dev`, `build`, `typecheck`, `lint`, `test` и `start` сначала выполните обе команды сборки workspace-зависимостей из корня, затем:
 
 ```sh
 pnpm dev
