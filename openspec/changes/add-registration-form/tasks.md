@@ -87,7 +87,7 @@
       файлы `src/shared/ui` не перезаписывать. Проверка: добавлен `popover.tsx`,
       другие файлы `src/shared/ui` в diff не изменены, `package.json` и `pnpm-lock.yaml`
       проверены, `typecheck` проходит.
-- [ ] 3.2 Добавить `FormField`, `FormAlert`, `SubmitButton` и `PasswordInput`
+- [x] 3.2 Добавить `FormField`, `FormAlert`, `SubmitButton` и `PasswordInput`
       в `src/shared/ui` (решение 2). Проверка: `typecheck` и `lint` проходят, тесты
       формы на связи `aria-*`, ожидание и показ пароля проходят после этапа 4.
 
