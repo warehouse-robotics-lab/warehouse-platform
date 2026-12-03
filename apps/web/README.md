@@ -15,6 +15,7 @@
 
 - `/` — главная страница.
 - `/warehouses` — страница «Мои склады» в каркасе личного кабинета (группа маршрутов `(cabinet)`).
+- `/warehouses/demo/edit` — демо-редактор склада. Показывает сетку 20×20 из `@warehouse/warehouse-renderer`. Карта с API не загружается.
 
 ## Контракт авторизации
 
@@ -24,24 +25,32 @@ Web подключает общий пакет `@warehouse/contracts`. Его с
 
 ## Команды
 
+Перед `dev`, `build` и `typecheck` соберите renderer, если каталога `packages/warehouse-renderer/dist` ещё нет:
+
+```sh
+pnpm --filter @warehouse/warehouse-renderer build
+```
+
 Из корня репозитория:
 
 ```sh
+pnpm --filter @warehouse/warehouse-renderer build
 pnpm --filter @warehouse/web dev
 pnpm --filter @warehouse/web build
 pnpm --filter @warehouse/web typecheck
 pnpm --filter @warehouse/web lint
 ```
 
-Корневые `pnpm dev`, `pnpm build`, `pnpm typecheck` и `pnpm lint` запускают те же скрипты через Turbo. После сборки продакшен-сервер стартует командой `pnpm --filter @warehouse/web start`.
+Корневые `pnpm dev`, `pnpm build` и `pnpm typecheck` через Turbo сначала собирают зависимости Web, в том числе `@warehouse/warehouse-renderer`. Прямые команды внутри `apps/web` этого не делают. После сборки продакшен-сервер стартует командой `pnpm --filter @warehouse/web start`.
 
-Из каталога `apps/web` скрипты пакета вызываются напрямую:
+Из каталога `apps/web` скрипты пакета вызываются напрямую. Перед `dev`, `build` и `typecheck` сначала выполните из корня `pnpm --filter @warehouse/warehouse-renderer build`, затем:
 
 ```sh
 pnpm dev
 pnpm build
 pnpm typecheck
 pnpm lint
+pnpm test
 pnpm start
 ```
 
@@ -52,3 +61,14 @@ pnpm start
 Для запуска, сборки и проверки типов переменные окружения не требуются.
 
 Локальные значения храните в `apps/web/.env.local`. Этот файл не коммитится. Шаблон без обязательных переменных — `apps/web/.env.example`.
+
+Для локальной проверки формы входа можно задать две переменные:
+
+- `NEXT_PUBLIC_LOGIN_MOCK_RESULT` — результат тестовой отправки:
+  `success`, `invalid-credentials` или `technical-error`. По умолчанию — `success`.
+- `NEXT_PUBLIC_LOGIN_MOCK_DELAY_MS` — задержка ответа в миллисекундах:
+  целое число от 0 до 10000. По умолчанию — 1500.
+
+Если переменная не задана, используется её значение по умолчанию.
+Пустая строка считается ошибкой настройки. После изменения переменных
+перезапустите сервер разработки.
