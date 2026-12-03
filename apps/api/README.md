@@ -160,6 +160,17 @@ curl http://localhost:3001/health
 }
 ```
 
+## Контракт авторизации
+
+Swagger UI доступен по адресу `http://localhost:3001/docs`, а JSON-документ —
+`http://localhost:3001/docs-json`. Документ описывает согласованный контракт
+`POST /auth/register`, `POST /auth/login`, `POST /auth/logout` и `GET /users/current`.
+Операции помечены как ещё не реализованные; обработчики авторизации и поведение
+сессий в Change 1 не добавляются.
+
+Схемы, типы и правила валидации импортируются из общего workspace-пакета
+`@warehouse/contracts`.
+
 ## Проверки
 
 Запускайте из каталога `apps/api`:

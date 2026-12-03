@@ -239,6 +239,7 @@ describe('auth OpenAPI document', () => {
       const header = at(response(name, '405'), 'headers', 'Allow');
       expect(header).toBeDefined();
       expect(at(header, 'schema', 'type')).toBe('string');
+      expect(at(header, 'example')).toBe(operations[name].method.toUpperCase());
     }
   });
 
@@ -275,7 +276,7 @@ describe('auth OpenAPI document', () => {
     const header = at(response('current', '200'), 'headers', 'Set-Cookie');
     expect(header).toBeDefined();
     const description = String(at(header, 'description'));
-    expect(description).toMatch(/меньше\w* из остатков/i);
+    expect(description).toMatch(/меньш[\p{L}]* из остатков/iu);
     expect(description).toMatch(/неактивност/i);
     expect(description).toMatch(/абсолют/i);
     const example = String(at(header, 'example'));
@@ -288,7 +289,7 @@ describe('auth OpenAPI document', () => {
     expect(header).toBeDefined();
     const example = String(at(header, 'example'));
     expect(example).toMatch(/^warehouse_session=;/);
-    expect(example).toContain('Max-Age=0');
+    expect(example).toMatch(/Max-Age=0(?:;|$)/);
   });
 
   it('does not reset the cookie on logout 503', () => {

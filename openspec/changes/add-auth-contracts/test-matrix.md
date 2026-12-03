@@ -57,7 +57,7 @@
 | Пароль нарушает несколько правил | `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order`; `returns PASSWORD_TOO_LONG and PASSWORD_WEAK in canonical order` |
 | Несколько неверных полей | `register-validation.test.ts` → `returns all invalid fields in the documented shape` |
 | Код нарушения поля известен клиенту | `field-rules.test.ts` → `orderFieldCodes returns the canonical order` |
-| Порядок кодов в поле | `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order`; `error-contract.test.ts` → `createErrorResponse sorts field codes` |
+| Порядок кодов в поле | `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order`; `error-contract.test.ts` → `createErrorResponse sorts field codes`; `rejects validation field codes outside canonical order` |
 | Ошибка без привязки к полю | `error-contract.test.ts` → `createErrorResponse returns code and message without fields for INVALID_CREDENTIALS` |
 | Ошибка с привязкой к полю | `error-contract.test.ts` → `createErrorResponse sorts field codes` |
 | Одинаковый текст для одного кода | `error-contract.test.ts` → `every top-level code message matches the catalog` |

@@ -222,7 +222,7 @@ document, { jsonDocumentUrl: "docs-json" })`. `SwaggerModule.createDocument` н�
 - `packages/contracts` получает скрипты `build`, `lint`, `typecheck`, `test` и
   собственный `tsconfig`/ESLint-конфиг по образцу API.
 - `apps/api` и `apps/web` добавляют `"@warehouse/contracts": "workspace:*"`.
-- В `turbo.json` задачи `dev`, `typecheck`, `test` и `build` учитывают сборку
+- В `turbo.json` задачи `dev`, `lint`, `typecheck`, `test` и `build` учитывают сборку
   workspace-зависимостей (`^build`), чтобы `dist` пакета существовал до запуска
   потребителей. Это изменение конфигурации, а не поведения авторизации.
 - `apps/web` получает тонкий модуль-реэкспорт публичных типов и схем. Формы его пока не

@@ -190,6 +190,43 @@ describe("error contract", () => {
     }
   });
 
+  it("rejects validation fields with empty violation lists", () => {
+    const body = {
+      code: "VALIDATION_FAILED",
+      message: "Проверьте поля формы",
+      fields: { email: [] },
+    };
+
+    assert.equal(
+      errorResponseByCode.VALIDATION_FAILED.safeParse(body).success,
+      false,
+    );
+    assert.equal(errorResponseSchema.safeParse(body).success, false);
+    assert.throws(() =>
+      createErrorResponse("VALIDATION_FAILED", { email: [] }),
+    );
+  });
+
+  it("rejects validation field codes outside canonical order", () => {
+    const body = {
+      code: "VALIDATION_FAILED",
+      message: "Проверьте поля формы",
+      fields: { password: ["PASSWORD_WEAK", "PASSWORD_TOO_SHORT"] },
+    };
+    const duplicateCodes = {
+      ...body,
+      fields: { password: ["PASSWORD_TOO_SHORT", "PASSWORD_TOO_SHORT"] },
+    };
+
+    for (const invalidBody of [body, duplicateCodes]) {
+      assert.equal(
+        errorResponseByCode.VALIDATION_FAILED.safeParse(invalidBody).success,
+        false,
+      );
+      assert.equal(errorResponseSchema.safeParse(invalidBody).success, false);
+    }
+  });
+
   it("parses both login 429 bodies", () => {
     const tooManyAttempts = {
       code: "TOO_MANY_ATTEMPTS",
@@ -294,20 +331,23 @@ describe("error contract", () => {
   });
 
   it("rejects a malformed uuid and createdAt", () => {
-    assert.equal(
-      userSchema.safeParse({ ...user, uuid: "not-a-uuid" }).success,
-      false,
-    );
-    assert.equal(
-      userSchema.safeParse({ ...user, createdAt: "not-a-date" }).success,
-      false,
-    );
-    assert.equal(
-      userSchema.safeParse({
-        ...user,
-        createdAt: "2026-01-15T10:30:00+03:00",
-      }).success,
-      false,
-    );
+    const invalidUuid = { ...user, uuid: "not-a-uuid" };
+    const invalidTimestamp = { ...user, createdAt: "not-a-date" };
+    const nonUtcTimestamp = {
+      ...user,
+      createdAt: "2026-01-15T10:30:00+03:00",
+    };
+
+    for (const invalidUser of [
+      invalidUuid,
+      invalidTimestamp,
+      nonUtcTimestamp,
+    ]) {
+      assert.equal(userSchema.safeParse(invalidUser).success, false);
+      assert.equal(
+        userResponseSchema.safeParse({ user: invalidUser }).success,
+        false,
+      );
+    }
   });
 });
