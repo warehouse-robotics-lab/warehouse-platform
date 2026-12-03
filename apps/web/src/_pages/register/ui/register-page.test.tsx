@@ -2,9 +2,11 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SubmitRegistration } from "../api/mock-submit-registration";
 import {
   CONFIGURATION_ERROR_TEXT,
   TECHNICAL_ERROR_TEXT,
+  createControlledSubmit,
   expectFieldError,
   expectNoErrorsShown,
   expectNotPending,
@@ -41,6 +43,28 @@ vi.mock("next/navigation", () => ({
 }));
 
 /**
+ * Обработчик, который страница получит вместо тестового обработчика
+ * с таймером. Задаётся только там, где важен момент результата: тест сам
+ * завершает вызов. Остальные тесты работают с настоящим тестовым
+ * обработчиком, потому что проверяют, как страница читает настройки.
+ */
+const submitOverride = vi.hoisted(() => ({
+  current: undefined as SubmitRegistration | undefined,
+}));
+
+vi.mock(import("../api/mock-submit-registration"), async (importOriginal) => {
+  const original = await importOriginal();
+
+  return {
+    ...original,
+    createMockSubmitRegistration: (
+      ...args: Parameters<typeof original.createMockSubmitRegistration>
+    ) =>
+      submitOverride.current ?? original.createMockSubmitRegistration(...args),
+  };
+});
+
+/**
  * Задаёт настройки тестового обработчика. Не указанная настройка удаляется,
  * чтобы на тест не влияли переменные окружения разработчика.
  */
@@ -74,6 +98,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  submitOverride.current = undefined;
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -204,15 +229,22 @@ describe("Успешная регистрация", () => {
 
 describe("Уход со страницы до результата", () => {
   it("Страница закрыта до успеха: переход в кабинет не выполняется", async () => {
-    stubMockSettings({ result: "success", delayMs: "50" });
+    // Успех завершает тест, а не таймер: так он приходит строго после
+    // размонтирования, даже на загруженной машине.
+    const controlledSubmit = createControlledSubmit();
+    submitOverride.current = controlledSubmit.submitRegistration;
+    stubMockSettings({ result: "success" });
     const { user, unmount } = renderRegisterPage();
 
     await fillForm(user);
     await user.click(getSubmitButton());
-    await waitFor(expectPending);
+    await waitFor(() =>
+      expect(controlledSubmit.submitRegistration).toHaveBeenCalledTimes(1),
+    );
 
     unmount();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    await controlledSubmit.resolveSubmit("success");
+    await flushAsync();
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();

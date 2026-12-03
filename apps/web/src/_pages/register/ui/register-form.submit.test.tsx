@@ -302,12 +302,19 @@ describe("Почта уже зарегистрирована", () => {
 
 describe("Общая ошибка отправки", () => {
   it.each([["техническая ошибка"], ["исключение обработчика"]])(
-    "%s: сообщение перед кнопкой в области aria-live, фокус не перемещается",
+    "%s: сообщение перед кнопкой в области aria-live, которая есть до ответа, фокус не перемещается",
     async (outcome) => {
       const view = renderRegisterForm();
 
       await submitValidForm(view.user, view.submitRegistration);
       expect(getSubmitButton()).toHaveFocus();
+
+      // Экранный диктор объявляет изменения только в области, которая уже
+      // была на странице. Поэтому пустая область есть до ответа, и сообщение
+      // появляется в ней же.
+      const liveRegion = getForm().querySelector('[aria-live="polite"]');
+      expect(liveRegion).toBeInTheDocument();
+      expect(liveRegion?.textContent).toBe("");
 
       if (outcome === "исключение обработчика") {
         await view.rejectSubmit();
@@ -317,7 +324,7 @@ describe("Общая ошибка отправки", () => {
 
       const message = screen.getByText(TECHNICAL_ERROR_TEXT);
       expect(message).toBeVisible();
-      expect(message.closest('[aria-live="polite"]')).toBeInTheDocument();
+      expect(message.closest('[aria-live="polite"]')).toBe(liveRegion);
       expect(
         message.compareDocumentPosition(getSubmitButton()) &
           Node.DOCUMENT_POSITION_FOLLOWING,
