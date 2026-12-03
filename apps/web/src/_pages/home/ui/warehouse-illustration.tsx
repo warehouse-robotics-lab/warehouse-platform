@@ -1,86 +1,258 @@
+import { Bot, Package, PackageCheck, PackageOpen } from "lucide-react";
+
 export function WarehouseIllustration() {
   return (
-    <figure className="mt-6 w-full lg:relative lg:mt-0">
+    <figure className="mt-[18px] w-full lg:relative lg:mt-0">
       <div
         aria-hidden="true"
-        className="relative aspect-[3/2] rounded-xl border border-border bg-card lg:aspect-auto lg:h-[960px]"
+        className="relative aspect-[3/2] rounded-[12px] border border-border bg-background max-[390px]:bg-size-[32px_32px] min-[390px]:max-lg:aspect-[10/7] min-[390px]:max-lg:bg-size-[10%_14.285714%] lg:[container-type:inline-size] lg:aspect-auto lg:h-[960px] lg:rounded-none lg:border-0 lg:bg-none!"
         style={{
           backgroundImage:
             "linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
         }}
       >
-        <div className="absolute top-[28%] right-[20%] bottom-[28%] left-[20%] rounded-tr-lg border-t-2 border-r-2 border-dashed border-primary lg:bottom-0 lg:left-[72%]" />
-        <div className="absolute top-[28%] right-[20%] bottom-[45%] left-[72%] hidden rounded-tr-lg border-t-2 border-r-2 border-primary lg:block" />
-        <span className="absolute top-[46%] right-[20%] inline-flex translate-x-1/2 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground lg:top-[55%]">
-          <span className="size-2 rounded-sm bg-amber-300" />
-          R-01
+        <svg
+          viewBox="0 0 350 245"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full text-primary min-[390px]:max-lg:block"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <g fill="#DDE4EC" stroke="#C5CFDB">
+            {[
+              [212, 2],
+              [247, 2],
+              [212, 37],
+              [247, 37],
+              [2, 107],
+              [37, 107],
+              [2, 142],
+              [37, 142],
+              [37, 177],
+              [72, 177],
+              [317, 107],
+              [317, 142],
+            ].map(([x, y]) => (
+              <rect
+                key={`${x}:${y}`}
+                x={x}
+                y={y}
+                width={32}
+                height={32}
+                rx={4}
+              />
+            ))}
+          </g>
+          <path d="M46 60H130" stroke="#93C5FD" />
+          <path
+            d="M130 60v90h145v55"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 288 192"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full text-primary min-[390px]:hidden"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <g fill="#DDE4EC" stroke="#C5CFDB">
+            {[
+              [162, 2],
+              [194, 2],
+              [226, 2],
+              [162, 34],
+              [66, 130],
+              [98, 130],
+            ].map(([x, y]) => (
+              <rect
+                key={`${x}:${y}`}
+                x={x}
+                y={y}
+                width={28}
+                height={28}
+                rx={4}
+              />
+            ))}
+          </g>
+          <path d="M52 47h68" stroke="#93C5FD" />
+          <path
+            d="M120 47v73h110v23"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 1440 960"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full text-primary lg:block"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)",
+            backgroundSize: "calc(100cqw / 30) calc(100cqw / 30)",
+          }}
+          fill="none"
+        >
+          <g fill="#DDE4EC" stroke="#C5CFDB">
+            {[
+              { columns: [23, 24], rows: [3, 4, 5, 6] },
+              { columns: [28, 29], rows: [4, 5, 6] },
+              { columns: [23, 24, 25, 26], rows: [14, 15] },
+              { columns: [16, 17], rows: [10, 11, 12, 13] },
+              { columns: [5, 6, 7, 8], rows: [15, 16] },
+              { columns: [12, 13], rows: [15] },
+              { columns: [12, 13, 14], rows: [19] },
+              { columns: [17, 18], rows: [18, 19] },
+            ].map(({ columns, rows }) =>
+              columns.map((column) =>
+                rows.map((row) => (
+                  <rect
+                    key={`${column}:${row}`}
+                    x={column * 48 + 3}
+                    y={row * 48 + 3}
+                    width={42}
+                    height={42}
+                    rx={6}
+                    style={{
+                      height: "calc(100cqw * 42 / 1440)",
+                      transform: `translateY(calc(round(nearest, ${rows[0] * 48}px, 100cqw / 30) + ${row - rows[0]} * 100cqw / 30 + 100cqw / 480 - ${row * 48 + 3}px))`,
+                    }}
+                  />
+                )),
+              ),
+            )}
+          </g>
+          <path d="M1272 120V408H984V552" stroke="#93C5FD" strokeWidth="4" />
+          <path
+            d="M984 552V840H120V960"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeDasharray="10 9"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span className="absolute top-[24.49%] left-[37.14%] grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[10px] border-2 border-white bg-primary text-white shadow-sm max-[389px]:left-[41.67%] lg:hidden">
+          <Bot aria-hidden="true" className="size-[18px]" />
         </span>
-        <span className="absolute top-[20%] left-[8%] rounded-md border border-border bg-card px-2 py-1 text-xs font-medium lg:top-[28%] lg:left-[72%] lg:-translate-y-1/2">
-          Приёмка
+
+        <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-white bg-primary text-primary-foreground shadow-sm lg:grid">
+          <Bot aria-hidden="true" className="size-[22px]" />
         </span>
-        <div className="absolute bottom-[16%] left-[12%] grid grid-cols-2 gap-1">
-          <span className="size-4 rounded-sm bg-muted-foreground/30" />
-          <span className="size-4 rounded-sm bg-muted-foreground/30" />
-          <span className="size-4 rounded-sm bg-muted-foreground/30" />
-          <span className="size-4 rounded-sm bg-muted-foreground/30" />
-        </div>
-        <div className="absolute top-[13%] left-[70%] hidden grid-cols-2 gap-1 lg:grid">
-          <span className="size-6 rounded-sm bg-muted-foreground/30" />
-          <span className="size-6 rounded-sm bg-muted-foreground/30" />
-          <span className="size-6 rounded-sm bg-muted-foreground/30" />
-          <span className="size-6 rounded-sm bg-muted-foreground/30" />
-        </div>
-        <span className="absolute right-[8%] bottom-[20%] rounded-md border border-border bg-card px-2 py-1 text-xs font-medium lg:hidden">
-          Отгрузка
+        <span className="absolute top-[2%] left-[5.71%] rounded-md border border-border bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap lg:hidden">
+          Приёмка{" "}
+          <span className="font-normal text-muted-foreground">станция</span>
         </span>
-        <span className="absolute top-[61%] left-[84%] hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-medium lg:block">
-          Хранение
+
+        <span className="absolute top-[24.49%] left-[13.14%] grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-[#0F172A] text-white lg:hidden">
+          <PackageOpen aria-hidden="true" className="size-5" />
         </span>
-        <span className="absolute top-[46%] left-[85%] hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap lg:block">
-          R-02 · свободен
+
+        <span className="absolute top-[12.5%] left-[88.3333%] hidden -translate-x-[22px] -translate-y-1/2 items-center gap-2 lg:flex">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[9px] bg-[#0F172A] text-white">
+            <PackageOpen aria-hidden="true" className="size-5" />
+          </span>
+          <span className="rounded-md border border-border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap max-[1340px]:absolute max-[1340px]:right-full max-[1340px]:mr-2">
+            Приёмка{" "}
+            <span className="font-normal text-muted-foreground">станция</span>
+          </span>
+        </span>
+        <span className="absolute top-[83.67%] right-[calc(21.43%-20px)] flex -translate-y-1/2 items-center gap-2 max-[389px]:top-[74.48%] max-[389px]:right-[calc(20.14%-20px)] lg:hidden">
+          <span className="rounded-md border border-border bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap max-[360px]:absolute max-[360px]:top-full max-[360px]:right-0">
+            Отгрузка{" "}
+            <span className="font-normal text-muted-foreground">станция</span>
+          </span>
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#0F172A] text-white">
+            <PackageCheck aria-hidden="true" className="size-5" />
+          </span>
+        </span>
+        <span className="absolute top-[62.5%] right-[3.4722%] hidden -translate-y-1/2 items-center gap-2 lg:flex">
+          <span className="rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold whitespace-nowrap">
+            Хранение{" "}
+            <span className="font-normal text-muted-foreground">станция</span>
+          </span>
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#0F172A] text-white">
+            <Package aria-hidden="true" className="size-[22px]" />
+          </span>
+        </span>
+        <span className="absolute top-[47.5%] right-[3.6111%] hidden -translate-y-1/2 items-center gap-2 lg:flex">
+          <span className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-[5px] text-xs whitespace-nowrap">
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-[#94A3B8]"
+            />
+            <span className="font-semibold">R-02</span>
+            <span className="text-muted-foreground">свободен</span>
+          </span>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border-[1.5px] border-input bg-card text-muted-foreground shadow-sm">
+            <Bot aria-hidden="true" className="size-[22px]" />
+          </span>
         </span>
       </div>
-      <div className="mt-3 rounded-xl border border-border bg-card p-3 lg:absolute lg:top-[46%] lg:right-[24%] lg:mt-0">
-        <p className="text-sm font-semibold">R‑01 · выполняет задание</p>
-        <p className="mt-1 text-sm text-muted-foreground">Приёмка → Отгрузка</p>
+      <div className="mt-2.5 rounded-xl border border-border bg-card p-3 lg:absolute lg:top-[51%] lg:left-[71%] lg:mt-0">
+        <p className="text-[11px] font-medium text-muted-foreground lg:text-xs lg:font-normal">
+          <span
+            aria-hidden="true"
+            className="mr-1.5 inline-block size-[7px] rounded-full bg-[#2563EB] align-middle lg:size-2"
+          />
+          R-01 · выполняет задание
+        </p>
+        <p className="mt-1 flex items-center gap-2 text-[15px] font-bold text-foreground lg:text-sm lg:font-semibold">
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-[2px] bg-[#F59E0B] lg:size-3 lg:rounded-[3px]"
+          />
+          <span>Приёмка</span>
+          <span className="text-muted-foreground">→</span>
+          <span>Отгрузка</span>
+        </p>
+        <p className="mt-1 text-[11px] leading-[1.45] text-muted-foreground lg:text-xs">
+          «Отгрузка» ждёт в конце страницы
+        </p>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground lg:absolute lg:right-[22%] lg:bottom-14 lg:mt-0">
+      <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-[5px] rounded-lg border border-border bg-card px-2.5 py-[7px] text-[11px] text-muted-foreground max-lg:max-w-[240px] min-[1120px]:flex-nowrap lg:absolute lg:right-[3.33%] lg:bottom-[62px] lg:left-[68.33%] lg:mt-0 lg:justify-between lg:gap-x-1 lg:gap-y-1 lg:px-2 lg:py-1 lg:text-[clamp(10px,0.8333vw,12px)]">
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-sm border border-border bg-card"
+            className="size-2.5 shrink-0 rounded-[2px] bg-foreground"
           />
-          Станция
+          станция
         </li>
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-sm bg-muted-foreground/30"
+            className="size-2.5 shrink-0 rounded-[2px] border border-[#C5CFDB] bg-[#DDE4EC]"
           />
-          Препятствие
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 rounded-sm bg-primary" />
-          Робот
+          препятствие
         </li>
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-sm bg-amber-300"
+            className="size-2.5 shrink-0 rounded-[3px] bg-primary"
           />
-          Груз
+          робот
         </li>
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="w-4 border-t-2 border-dashed border-primary"
+            className="size-2.5 shrink-0 rounded-[2px] bg-[#F59E0B]"
           />
-          Маршрут
+          груз
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="h-[3px] w-3.5 shrink-0 rounded-[2px] bg-primary"
+          />
+          маршрут
         </li>
       </ul>
-      <figcaption className="mt-2 text-sm text-muted-foreground lg:absolute lg:right-[22%] lg:bottom-7 lg:mt-0">
-        Схема склада — иллюстрация.
+      <figcaption className="mt-2.5 text-[11px] leading-[1.45] text-muted-foreground lg:absolute lg:right-[3.33%] lg:bottom-7 lg:left-[68.33%] lg:mt-0 lg:text-right lg:text-[clamp(10px,0.8333vw,12px)] lg:leading-4">
+        Схемы на странице — иллюстрации, а не снимки экрана
       </figcaption>
     </figure>
   );
