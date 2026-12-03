@@ -83,7 +83,7 @@
 
 ## 3. Этап 3: общие компоненты
 
-- [ ] 3.1 Выполнить `pnpm --filter @warehouse/web exec shadcn add popover`, существующие
+- [x] 3.1 Выполнить `pnpm --filter @warehouse/web exec shadcn add popover`, существующие
       файлы `src/shared/ui` не перезаписывать. Проверка: добавлен `popover.tsx`,
       другие файлы `src/shared/ui` в diff не изменены, `package.json` и `pnpm-lock.yaml`
       проверены, `typecheck` проходит.
