@@ -138,10 +138,18 @@ export function WarehouseIllustration() {
         </svg>
         <span className="absolute top-[24.49%] left-[37.14%] grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[10px] border-2 border-white bg-primary text-white shadow-sm max-[389px]:left-[41.67%] lg:hidden">
           <Bot aria-hidden="true" className="size-[18px]" />
+          <span
+            aria-hidden="true"
+            className="absolute -top-2 -right-0.5 size-4 rounded-[4px] border-2 border-white bg-[#F59E0B]"
+          />
         </span>
 
         <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-white bg-primary text-primary-foreground shadow-sm lg:grid">
           <Bot aria-hidden="true" className="size-[22px]" />
+          <span
+            aria-hidden="true"
+            className="absolute -top-[7px] -right-[3px] size-[18px] rounded-[5px] border-2 border-white bg-[#F59E0B]"
+          />
         </span>
         <span className="absolute top-[2%] left-[5.71%] rounded-md border border-border bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap lg:hidden">
           Приёмка{" "}
