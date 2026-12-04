@@ -33,6 +33,7 @@ Web показывает этот компонент на `/warehouses/demo/edit
 
 ```sh
 pnpm --filter @warehouse/warehouse-renderer build
+pnpm --filter @warehouse/warehouse-renderer test
 pnpm --filter @warehouse/warehouse-renderer typecheck
 pnpm --filter @warehouse/warehouse-renderer lint
 ```
