@@ -44,6 +44,33 @@ for (const phase of ["pickup", "delivery"] as const) {
     for (let tick = 1; tick <= finalTick; tick += 1) {
       const next = unchanged(state, step);
       expect(next.nextState.tick).toBe(tick);
+      if (phase === "delivery" && tick < finalTick) {
+        const expected = initial(input);
+        expected.tick = tick;
+        expected.robot.status = "busy";
+        expected.robot.position = {
+          x: tick <= 2 ? 0 : Math.min(tick - 2, 4),
+          y: 1,
+        };
+        expected.task.assignedRobotId = "robot-1";
+        expected.task.status = "in_progress";
+        expected.task.phase =
+          tick === 1
+            ? "plan_pickup"
+            : tick === 7
+              ? "plan_delivery"
+              : "to_pickup";
+        const route = cells([1, 1], [2, 1], [3, 1], [4, 1]);
+        expected.route = tick >= 2 && tick <= 6 ? route.slice(tick - 2) : [];
+        if (tick === 7) expected.robot.carryingTaskId = "task-1";
+        const expectedStepEvents =
+          tick === 1
+            ? [event("task_assigned", { x: 0, y: 1 })]
+            : tick === 7
+              ? [event("cargo_picked_up", { x: 4, y: 1 })]
+              : [];
+        assertStep(next, expected, expectedStepEvents);
+      }
       if (tick === 1)
         expect(next.events).toStrictEqual([
           event("task_assigned", { x: 0, y: 1 }),

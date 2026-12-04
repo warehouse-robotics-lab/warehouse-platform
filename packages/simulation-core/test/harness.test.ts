@@ -65,14 +65,30 @@ test("harness: assertions reject incorrect ticks, routes, events and missing car
 test("harness: isolation checks accept independent mutable and frozen results", () => {
   const input = scenario();
   const before = structuredClone(input);
-  assertInputIsolation(input, initial(input));
-  assertInputIsolation(input, frozen(initial(input)));
+  assertInputIsolation(input, initial(input), before);
+  assertInputIsolation(input, frozen(initial(input)), before);
   expect(input).toStrictEqual(before);
 });
 
 test("harness: isolation checks reject a shared mutable map", () => {
   const input = scenario();
+  const before = structuredClone(input);
   const shared = initial(input);
   shared.map = input.map;
-  expect(() => assertInputIsolation(input, shared)).toThrow();
+  expect(() => assertInputIsolation(input, shared, before)).toThrow();
+});
+
+test("harness: isolation checks reject shared obstacle cells in a copied array", () => {
+  const input = scenario();
+  const before = structuredClone(input);
+  const shared = initial(input);
+  shared.map.obstacles = [...input.map.obstacles];
+  expect(() => assertInputIsolation(input, shared, before)).toThrow();
+});
+
+test("harness: isolation checks reject input mutations made before the check", () => {
+  const input = scenario();
+  const before = structuredClone(input);
+  input.map.obstacles[0]!.x = 9;
+  expect(() => assertInputIsolation(input, initial(input), before)).toThrow();
 });

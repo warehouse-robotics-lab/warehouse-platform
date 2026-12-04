@@ -372,9 +372,11 @@ test("initialization remains deterministic and independent of other runs", () =>
 
 test("attempts to modify the returned state preserve the original input", () => {
   const input = scenario();
+  const before = structuredClone(input);
   const result = createInitialState(input);
+  expect(input).toStrictEqual(before);
   ensure(result.ok);
-  assertInputIsolation(input, result.state);
+  assertInputIsolation(input, result.state, before);
 });
 
 const priorityCases: [

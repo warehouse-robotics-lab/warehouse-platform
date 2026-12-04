@@ -187,6 +187,12 @@ const invalidCases: [string, unknown, string, string][] = [
     "obstacles",
     "REQUIRED",
   ],
+  [
+    "invalid dimensions precede an out-of-bounds start coordinate",
+    input({ x: -1, y: 0 }, { x: 1, y: 0 }, [], 0),
+    "width",
+    "INVALID_DIMENSIONS",
+  ],
 ];
 for (const [name, data, field, reason] of invalidCases) {
   test("BFS invalid-input: " + name, () => {

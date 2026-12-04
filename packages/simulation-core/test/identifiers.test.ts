@@ -3,6 +3,7 @@ import { createInitialState, step } from "../src/index.js";
 import {
   assertStep,
   blockedScenario,
+  cells,
   ensure,
   event,
   expectedEvents,
@@ -54,6 +55,80 @@ test("preserves custom identifiers throughout a successful delivery", () => {
     state = next.nextState;
   }
   assertStep(unchanged(state, step), renamed(stateAt(13)), []);
+});
+
+test("station roles follow task references when pickup and delivery are swapped", () => {
+  const input = scenario();
+  input.task.pickupStationId = "delivery-1";
+  input.task.deliveryStationId = "pickup-1";
+  expect(input.map.stations.map((station) => station.id)).toStrictEqual([
+    "pickup-1",
+    "delivery-1",
+  ]);
+  const created = unchanged(input, createInitialState);
+  expect(created).toStrictEqual({ ok: true, state: initial(input) });
+  ensure(created.ok);
+  let state = created.state;
+  const assigned = unchanged(state, step);
+  expect(assigned.events).toStrictEqual([
+    {
+      ...event("task_assigned", { x: 0, y: 1 }),
+      pickupStationId: "delivery-1",
+      deliveryStationId: "pickup-1",
+    },
+  ]);
+  state = assigned.nextState;
+
+  // Expected routes are literal data; station array order remains unchanged.
+  const legs = [
+    {
+      route: cells([1, 1], [1, 2], [1, 3], [2, 3], [3, 3], [4, 3]),
+      from: { x: 0, y: 1 },
+      phase: "to_pickup",
+      stationId: "delivery-1",
+      eventType: "cargo_picked_up",
+    },
+    {
+      route: cells([4, 2], [4, 1]),
+      from: { x: 4, y: 3 },
+      phase: "to_delivery",
+      stationId: "pickup-1",
+      eventType: "task_completed",
+    },
+  ] as const;
+  for (const leg of legs) {
+    const planned = unchanged(state, step);
+    expect(planned.nextState.robot.position).toStrictEqual(leg.from);
+    expect(planned.nextState.route).toStrictEqual(leg.route);
+    expect(planned.nextState.task.phase).toBe(leg.phase);
+    expect(planned.events).toStrictEqual([]);
+    state = planned.nextState;
+    for (const [index, position] of leg.route.entries()) {
+      const moved = unchanged(state, step);
+      expect(moved.nextState.robot.position).toStrictEqual(position);
+      expect(moved.nextState.route).toStrictEqual(leg.route.slice(index + 1));
+      expect(moved.nextState.task.phase).toBe(leg.phase);
+      expect(moved.events).toStrictEqual([]);
+      state = moved.nextState;
+    }
+    const handled = unchanged(state, step);
+    expect(handled.nextState.robot.position).toStrictEqual(
+      state.robot.position,
+    );
+    expect(handled.nextState.robot.carryingTaskId).toBe(
+      leg.eventType === "cargo_picked_up" ? "task-1" : null,
+    );
+    expect(handled.events).toStrictEqual([
+      {
+        ...event(leg.eventType, state.robot.position),
+        stationId: leg.stationId,
+      },
+    ]);
+    state = handled.nextState;
+  }
+  expect(state.task.status).toBe("completed");
+  expect(state.tick).toBe(13);
+  assertStep(unchanged(state, step), state, []);
 });
 
 for (const phase of ["pickup", "delivery"] as const) {

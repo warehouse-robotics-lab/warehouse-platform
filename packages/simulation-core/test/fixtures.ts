@@ -240,12 +240,17 @@ export function ensure<T>(value: T, message?: string): asserts value {
 export function assertInputIsolation(
   input: ScenarioInput,
   state: SimulationState,
+  before: ScenarioInput,
 ): void {
-  const before = structuredClone(input);
+  expect(input).toStrictEqual(before);
   const station = state.map.stations[0];
   ensure(station);
+  const obstacle = state.map.obstacles[0];
+  ensure(obstacle);
   const writes: [object, string, unknown][] = [
     [state.map.initialRobot.position, "x", 9],
+    [obstacle, "x", 9],
+    [obstacle, "y", 9],
     [state.map.obstacles, String(state.map.obstacles.length), { x: 9, y: 9 }],
     [station.position, "y", 9],
     [station, "name", "Changed"],
