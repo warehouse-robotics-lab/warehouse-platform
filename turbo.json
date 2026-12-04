@@ -9,6 +9,9 @@
       "persistent": true
     },
     "@warehouse/api#dev": {
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true,
       "env": [

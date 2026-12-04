@@ -6,9 +6,11 @@ import {
   createErrorResponse,
   errorResponseByCode,
   errorResponseSchema,
+  fieldViolationsSchema,
   userResponseSchema,
   userSchema,
   type ErrorCode,
+  type FieldViolations,
 } from "../src/index";
 
 const catalog = {
@@ -48,8 +50,8 @@ const user = {
   createdAt: "2026-11-30T12:00:00Z",
 };
 
-describe("error contract", () => {
-  it("createErrorResponse returns code and message without fields for INVALID_CREDENTIALS", () => {
+void describe("error contract", () => {
+  void it("createErrorResponse returns code and message without fields for INVALID_CREDENTIALS", () => {
     const error = createErrorResponse("INVALID_CREDENTIALS");
     assert.deepEqual(error, {
       code: "INVALID_CREDENTIALS",
@@ -58,40 +60,57 @@ describe("error contract", () => {
     assert.ok(!("fields" in error));
   });
 
-  it("createErrorResponse sorts field codes", () => {
+  void it("createErrorResponse sorts field codes", () => {
     assert.deepEqual(
       createErrorResponse("VALIDATION_FAILED", {
-        password: ["PASSWORD_WEAK", "EMAIL_INVALID", "PASSWORD_TOO_SHORT"],
+        password: ["PASSWORD_WEAK", "PASSWORD_TOO_SHORT"],
         name: ["NAME_TOO_LONG", "NAME_TOO_SHORT"],
       }),
       {
         code: "VALIDATION_FAILED",
         message: "Проверьте поля формы",
         fields: {
-          password: ["EMAIL_INVALID", "PASSWORD_TOO_SHORT", "PASSWORD_WEAK"],
+          password: ["PASSWORD_TOO_SHORT", "PASSWORD_WEAK"],
           name: ["NAME_TOO_SHORT", "NAME_TOO_LONG"],
         },
       },
     );
-    assert.deepEqual(
-      createErrorResponse("VALIDATION_FAILED", {
-        password: ["PASSWORD_WEAK", "REQUIRED"],
-      }),
-      {
-        code: "VALIDATION_FAILED",
-        message: "Проверьте поля формы",
-        fields: {
-          password: ["REQUIRED", "PASSWORD_WEAK"],
-        },
-      },
-    );
   });
 
-  it("every top-level code message matches the catalog", () => {
+  void it("rejects field codes that do not belong to their field", () => {
+    const invalidFields = [
+      { email: ["PASSWORD_WEAK"] },
+      { password: ["EMAIL_INVALID"] },
+      { name: ["EMAIL_ALREADY_TAKEN"] },
+      { email: ["REQUIRED", "EMAIL_INVALID"] },
+      { password: ["REQUIRED", "PASSWORD_WEAK"] },
+      { name: ["REQUIRED", "NAME_TOO_SHORT"] },
+    ];
+
+    for (const fields of invalidFields) {
+      assert.equal(fieldViolationsSchema.safeParse(fields).success, false);
+      assert.equal(
+        errorResponseByCode.VALIDATION_FAILED.safeParse({
+          code: "VALIDATION_FAILED",
+          message: ERROR_MESSAGES.VALIDATION_FAILED,
+          fields,
+        }).success,
+        false,
+      );
+      assert.throws(() =>
+        createErrorResponse(
+          "VALIDATION_FAILED",
+          fields as unknown as FieldViolations,
+        ),
+      );
+    }
+  });
+
+  void it("every top-level code message matches the catalog", () => {
     assert.deepEqual(ERROR_MESSAGES, catalog);
   });
 
-  it("exposes exactly one message per error code", () => {
+  void it("exposes exactly one message per error code", () => {
     assert.deepEqual(
       Object.keys(ERROR_MESSAGES).sort(),
       Object.keys(errorResponseByCode).sort(),
@@ -102,7 +121,7 @@ describe("error contract", () => {
     }
   });
 
-  it("parses the exact EMAIL_ALREADY_TAKEN body", () => {
+  void it("parses the exact EMAIL_ALREADY_TAKEN body", () => {
     const body = {
       code: "EMAIL_ALREADY_TAKEN",
       message: "Адрес уже зарегистрирован",
@@ -138,7 +157,7 @@ describe("error contract", () => {
     }
   });
 
-  it("parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields", () => {
+  void it("parses INVALID_REQUEST without fields and VALIDATION_FAILED with fields", () => {
     const invalidRequest = {
       code: "INVALID_REQUEST",
       message: "Некорректный запрос",
@@ -190,7 +209,7 @@ describe("error contract", () => {
     }
   });
 
-  it("rejects validation fields with empty violation lists", () => {
+  void it("rejects validation fields with empty violation lists", () => {
     const body = {
       code: "VALIDATION_FAILED",
       message: "Проверьте поля формы",
@@ -207,7 +226,7 @@ describe("error contract", () => {
     );
   });
 
-  it("rejects validation field codes outside canonical order", () => {
+  void it("rejects validation field codes outside canonical order", () => {
     const body = {
       code: "VALIDATION_FAILED",
       message: "Проверьте поля формы",
@@ -227,7 +246,7 @@ describe("error contract", () => {
     }
   });
 
-  it("parses both login 429 bodies", () => {
+  void it("parses both login 429 bodies", () => {
     const tooManyAttempts = {
       code: "TOO_MANY_ATTEMPTS",
       message: "Слишком много попыток. Повторите позже.",
@@ -254,7 +273,7 @@ describe("error contract", () => {
     );
   });
 
-  it("rejects fields for every error code that does not allow them", () => {
+  void it("rejects fields for every error code that does not allow them", () => {
     for (const code of codesWithoutFields) {
       const body = {
         code,
@@ -270,7 +289,7 @@ describe("error contract", () => {
     }
   });
 
-  it("keeps password, hash and session id out of the user object", () => {
+  void it("keeps password, hash and session id out of the user object", () => {
     assert.deepEqual(Object.keys(userSchema.parse(user)).sort(), [
       "createdAt",
       "email",
@@ -298,12 +317,12 @@ describe("error contract", () => {
     }
   });
 
-  it("accepts a valid user object", () => {
+  void it("accepts a valid user object", () => {
     assert.deepEqual(userSchema.parse(user), user);
     assert.deepEqual(userResponseSchema.parse({ user }), { user });
   });
 
-  it("accepts createdAt with Z", () => {
+  void it("accepts createdAt with Z", () => {
     assert.equal(
       userSchema.safeParse({
         ...user,
@@ -320,7 +339,7 @@ describe("error contract", () => {
     );
   });
 
-  it("accepts createdAt with +00:00", () => {
+  void it("accepts createdAt with +00:00", () => {
     assert.equal(
       userSchema.safeParse({
         ...user,
@@ -330,7 +349,7 @@ describe("error contract", () => {
     );
   });
 
-  it("rejects a malformed uuid and createdAt", () => {
+  void it("rejects a malformed uuid and createdAt", () => {
     const invalidUuid = { ...user, uuid: "not-a-uuid" };
     const invalidTimestamp = { ...user, createdAt: "not-a-date" };
     const nonUtcTimestamp = {

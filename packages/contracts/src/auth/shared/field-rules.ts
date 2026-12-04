@@ -51,7 +51,7 @@ function registerPasswordCodes(password: string): FieldCode[] {
     !/\p{Nd}/u.test(password) ||
     !/\p{Lu}/u.test(password) ||
     !/\p{Ll}/u.test(password) ||
-    !/[^\p{L}\p{N} ]/u.test(password)
+    !/[^\p{L}\p{Nd} ]/u.test(password)
   ) {
     codes.push("PASSWORD_WEAK");
   }
@@ -91,7 +91,7 @@ function refinedStringSchema(
 
 export const emailFieldSchema = refinedStringSchema(emailFieldCodes, {
   description: EMAIL_FIELD_DESCRIPTION,
-  examples: ["user@example.com"],
+  example: "user@example.com",
 });
 
 export const registerPasswordFieldSchema = refinedStringSchema(
@@ -99,7 +99,7 @@ export const registerPasswordFieldSchema = refinedStringSchema(
   {
     description:
       "Пароль длиной от 8 до 36 кодовых точек должен содержать цифру, заглавную и строчную букву и специальный символ; значение не нормализуется.",
-    examples: ["Ab1!defg"],
+    example: "Ab1!defg",
   },
 );
 
@@ -108,14 +108,14 @@ export const loginPasswordFieldSchema = refinedStringSchema(
   {
     description:
       "При входе пароль проверяется только на наличие; длина и состав не ограничиваются, значение не нормализуется.",
-    examples: ["Ab1!defg"],
+    example: "Ab1!defg",
   },
 );
 
 export const nameFieldSchema = refinedStringSchema(nameFieldCodes, {
   description:
     "После удаления крайних пробелов имя должно содержать от 2 до 64 кодовых точек; внутренние пробелы сохраняются.",
-  examples: ["Иван Петров"],
+  example: "Иван Петров",
 });
 
 export function normalizeEmail(email: string): string {

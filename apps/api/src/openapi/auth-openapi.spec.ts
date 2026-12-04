@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+
 import { z } from 'zod';
 
 import {
@@ -313,6 +315,26 @@ describe('auth OpenAPI document', () => {
     expect(String(at(name, 'description'))).toContain('64');
   });
 
+  it('uses singular examples compatible with OpenAPI 3.0 Schema Objects', () => {
+    const registerProperties = at(
+      requestSchema('register'),
+      'properties',
+    ) as JsonObject;
+    const loginProperties = at(
+      requestSchema('login'),
+      'properties',
+    ) as JsonObject;
+
+    expect(at(registerProperties.email, 'example')).toBe('user@example.com');
+    expect(at(registerProperties.email, 'examples')).toBeUndefined();
+    expect(at(registerProperties.password, 'example')).toBe('Ab1!defg');
+    expect(at(registerProperties.password, 'examples')).toBeUndefined();
+    expect(at(loginProperties.password, 'example')).toBe('Ab1!defg');
+    expect(at(loginProperties.password, 'examples')).toBeUndefined();
+    expect(at(registerProperties.name, 'example')).toBe('Иван Петров');
+    expect(at(registerProperties.name, 'examples')).toBeUndefined();
+  });
+
   it('binds register 409 to EMAIL_ALREADY_TAKEN with the exact body', () => {
     verifyErrorBinding('register', '409', ['EMAIL_ALREADY_TAKEN']);
     const schema = responseSchema('register', '409');
@@ -381,8 +403,7 @@ describe('auth OpenAPI document', () => {
       'properties',
       'createdAt',
     );
-    const example = at(createdAt, 'example') ?? at(createdAt, 'examples', '0');
-    expect(String(example)).toMatch(
+    expect(String(at(createdAt, 'example'))).toMatch(
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/,
     );
   });
@@ -412,5 +433,25 @@ describe('auth OpenAPI document', () => {
     for (const schema of expectedSchemas) {
       expect(components).toContainEqual(schema);
     }
+  });
+
+  it('validates the generated document as OpenAPI 3.0', () => {
+    const validationScript = [
+      'import SwaggerParser from "@apidevtools/swagger-parser";',
+      'let input = "";',
+      'for await (const chunk of process.stdin) input += chunk;',
+      'await SwaggerParser.validate(JSON.parse(input));',
+    ].join('\n');
+
+    const output = execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', validationScript],
+      {
+        input: JSON.stringify(authOpenApiDocument),
+        encoding: 'utf8',
+      },
+    );
+
+    expect(output).toBe('');
   });
 });

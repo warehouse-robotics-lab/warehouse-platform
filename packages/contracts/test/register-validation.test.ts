@@ -39,8 +39,8 @@ function invalidRequest(): Record<string, unknown> {
   return { code: "INVALID_REQUEST", message: "Некорректный запрос" };
 }
 
-describe("validateRegisterRequest", () => {
-  it("accepts a valid registration and returns normalized data", () => {
+void describe("validateRegisterRequest", () => {
+  void it("accepts a valid registration and returns normalized data", () => {
     const result = validateRegisterRequest(
       register({ email: "  USER@Example.COM  ", name: "  Иван  " }),
     );
@@ -51,18 +51,18 @@ describe("validateRegisterRequest", () => {
     });
   });
 
-  it("accepts a password of exactly 8 code points", () => {
+  void it("accepts a password of exactly 8 code points", () => {
     const result = validateRegisterRequest(register({ password: "Ab1!defg" }));
     assert.deepEqual(result, base);
   });
 
-  it("accepts a password of exactly 36 code points", () => {
+  void it("accepts a password of exactly 36 code points", () => {
     const password = `Ab1!${"x".repeat(32)}`;
     const result = validateRegisterRequest(register({ password }));
     assert.deepEqual(result, { ...base, password });
   });
 
-  it("rejects a password of 7 code points with PASSWORD_TOO_SHORT", () => {
+  void it("rejects a password of 7 code points with PASSWORD_TOO_SHORT", () => {
     const result = validateRegisterRequest(register({ password: "Ab1!def" }));
     assert.deepEqual(
       result,
@@ -70,7 +70,7 @@ describe("validateRegisterRequest", () => {
     );
   });
 
-  it("rejects a password of 37 code points with PASSWORD_TOO_LONG", () => {
+  void it("rejects a password of 37 code points with PASSWORD_TOO_LONG", () => {
     const password = `Ab1!${"x".repeat(33)}`;
     const result = validateRegisterRequest(register({ password }));
     assert.deepEqual(
@@ -79,7 +79,7 @@ describe("validateRegisterRequest", () => {
     );
   });
 
-  it("accepts a password longer than 36 UTF-16 units but 36 code points", () => {
+  void it("accepts a password longer than 36 UTF-16 units but 36 code points", () => {
     const password = `Ab1!defg${"😀".repeat(28)}`;
     assert.equal(password.length, 64);
     assert.equal(Array.from(password).length, 36);
@@ -87,75 +87,81 @@ describe("validateRegisterRequest", () => {
     assert.deepEqual(result, { ...base, password });
   });
 
-  it("rejects a password without a digit", () => {
+  void it("rejects a password without a digit", () => {
     const result = validateRegisterRequest(register({ password: "Abc!defg" }));
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
-  it("rejects a password without an uppercase letter", () => {
+  void it("rejects a password without an uppercase letter", () => {
     const result = validateRegisterRequest(register({ password: "ab1!defg" }));
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
-  it("rejects a password without a lowercase letter", () => {
+  void it("rejects a password without a lowercase letter", () => {
     const result = validateRegisterRequest(register({ password: "AB1!DEFG" }));
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
-  it("rejects a password without a special character", () => {
+  void it("rejects a password without a special character", () => {
     const result = validateRegisterRequest(register({ password: "Ab1cdefg" }));
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
-  it("does not treat a space as a special character", () => {
+  void it("does not treat a space as a special character", () => {
     const result = validateRegisterRequest(register({ password: "Ab1 defg" }));
     assert.deepEqual(result, validationError({ password: ["PASSWORD_WEAK"] }));
   });
 
-  it("accepts a password with non-ASCII letters and digit", () => {
+  void it("accepts a password with non-ASCII letters and digit", () => {
     const password = "Жж٣!Жжжж";
     const result = validateRegisterRequest(register({ password }));
     assert.deepEqual(result, { ...base, password });
   });
 
-  it("preserves leading and trailing spaces in the password", () => {
+  void it("treats a non-decimal Unicode number as a special character", () => {
+    const password = "Ab1cdef²";
+    const result = validateRegisterRequest(register({ password }));
+    assert.deepEqual(result, { ...base, password });
+  });
+
+  void it("preserves leading and trailing spaces in the password", () => {
     const password = "  Ab1!def  ";
     const result = validateRegisterRequest(register({ password }));
     assert.deepEqual(result, { ...base, password });
   });
 
-  it("normalizes email edge spaces and case", () => {
+  void it("normalizes email edge spaces and case", () => {
     const result = validateRegisterRequest(
       register({ email: "  USER@Example.COM  " }),
     );
     assert.deepEqual(result, { ...base, email: "user@example.com" });
   });
 
-  it("rejects an email without @", () => {
+  void it("rejects an email without @", () => {
     const result = validateRegisterRequest(
       register({ email: "userexample.com" }),
     );
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
-  it("rejects an email with an inner space", () => {
+  void it("rejects an email with an inner space", () => {
     const result = validateRegisterRequest(
       register({ email: "us er@example.com" }),
     );
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
-  it("rejects an email with an empty local part", () => {
+  void it("rejects an email with an empty local part", () => {
     const result = validateRegisterRequest(register({ email: "@example.com" }));
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
-  it("rejects an email with an empty domain", () => {
+  void it("rejects an email with an empty domain", () => {
     const result = validateRegisterRequest(register({ email: "user@" }));
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
-  it("returns only REQUIRED for empty field values", () => {
+  void it("returns only REQUIRED for empty field values", () => {
     assert.deepEqual(
       validateRegisterRequest({ email: "", password: "", name: "" }),
       allRequired,
@@ -166,61 +172,61 @@ describe("validateRegisterRequest", () => {
     );
   });
 
-  it("rejects an email of 255 code points", () => {
+  void it("rejects an email of 255 code points", () => {
     const email = `${"a".repeat(250)}@b.co`;
     assert.equal(Array.from(email).length, 255);
     const result = validateRegisterRequest(register({ email }));
     assert.deepEqual(result, validationError({ email: ["EMAIL_INVALID"] }));
   });
 
-  it("accepts an email of exactly 254 code points", () => {
+  void it("accepts an email of exactly 254 code points", () => {
     const email = `${"a".repeat(249)}@b.co`;
     assert.equal(Array.from(email).length, 254);
     const result = validateRegisterRequest(register({ email }));
     assert.deepEqual(result, { ...base, email });
   });
 
-  it("accepts an email of 254 code points with edge spaces", () => {
+  void it("accepts an email of 254 code points with edge spaces", () => {
     const email = `${"a".repeat(249)}@b.co`;
     const result = validateRegisterRequest(register({ email: `  ${email}  ` }));
     assert.deepEqual(result, { ...base, email });
   });
 
-  it("accepts an email without a dot in the domain", () => {
+  void it("accepts an email without a dot in the domain", () => {
     const email = "user@example";
     const result = validateRegisterRequest(register({ email }));
     assert.deepEqual(result, { ...base, email });
   });
 
-  it("rejects a name of 1 code point", () => {
+  void it("rejects a name of 1 code point", () => {
     const result = validateRegisterRequest(register({ name: "Я" }));
     assert.deepEqual(result, validationError({ name: ["NAME_TOO_SHORT"] }));
   });
 
-  it("rejects a name of 65 code points", () => {
+  void it("rejects a name of 65 code points", () => {
     const name = "А".repeat(65);
     const result = validateRegisterRequest(register({ name }));
     assert.deepEqual(result, validationError({ name: ["NAME_TOO_LONG"] }));
   });
 
-  it("accepts a name of exactly 2 code points", () => {
+  void it("accepts a name of exactly 2 code points", () => {
     const result = validateRegisterRequest(register({ name: "Ив" }));
     assert.deepEqual(result, { ...base, name: "Ив" });
   });
 
-  it("accepts a name of exactly 64 code points", () => {
+  void it("accepts a name of exactly 64 code points", () => {
     const name = "И".repeat(64);
     const result = validateRegisterRequest(register({ name }));
     assert.deepEqual(result, { ...base, name });
   });
 
-  it("accepts a name of 64 code points with edge spaces", () => {
+  void it("accepts a name of 64 code points with edge spaces", () => {
     const name = "И".repeat(64);
     const result = validateRegisterRequest(register({ name: `  ${name}  ` }));
     assert.deepEqual(result, { ...base, name });
   });
 
-  it("accepts an astral name of 64 code points", () => {
+  void it("accepts an astral name of 64 code points", () => {
     const name = "😀".repeat(64);
     assert.equal(name.length, 128);
     assert.equal(Array.from(name).length, 64);
@@ -228,14 +234,14 @@ describe("validateRegisterRequest", () => {
     assert.deepEqual(result, { ...base, name });
   });
 
-  it("trims name edges and preserves inner spaces", () => {
+  void it("trims name edges and preserves inner spaces", () => {
     const result = validateRegisterRequest(
       register({ name: "  Иван Петров  " }),
     );
     assert.deepEqual(result, { ...base, name: "Иван Петров" });
   });
 
-  it("returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order", () => {
+  void it("returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order", () => {
     const result = validateRegisterRequest(register({ password: "abcdefg" }));
     assert.deepEqual(
       result,
@@ -245,7 +251,7 @@ describe("validateRegisterRequest", () => {
     );
   });
 
-  it("returns PASSWORD_TOO_LONG and PASSWORD_WEAK in canonical order", () => {
+  void it("returns PASSWORD_TOO_LONG and PASSWORD_WEAK in canonical order", () => {
     const password = "a".repeat(37);
     const result = validateRegisterRequest(register({ password }));
     assert.deepEqual(
@@ -256,15 +262,15 @@ describe("validateRegisterRequest", () => {
     );
   });
 
-  it("treats an empty body as missing fields", () => {
+  void it("treats an empty body as missing fields", () => {
     assert.deepEqual(validateRegisterRequest(undefined), allRequired);
   });
 
-  it("treats an empty object as missing fields", () => {
+  void it("treats an empty object as missing fields", () => {
     assert.deepEqual(validateRegisterRequest({}), allRequired);
   });
 
-  it("returns REQUIRED for a missing field in a partial registration", () => {
+  void it("returns REQUIRED for a missing field in a partial registration", () => {
     const result = validateRegisterRequest({
       password: "Ab1!defg",
       name: "Иван",
@@ -272,23 +278,23 @@ describe("validateRegisterRequest", () => {
     assert.deepEqual(result, validationError({ email: ["REQUIRED"] }));
   });
 
-  it("rejects a wrong type without fields", () => {
+  void it("rejects a wrong type without fields", () => {
     const result = validateRegisterRequest(register({ email: 42 }));
     assert.deepEqual(result, invalidRequest());
   });
 
-  it("rejects a non-object body", () => {
+  void it("rejects a non-object body", () => {
     for (const body of [null, "register", 42, true, ["user@example.com"]]) {
       assert.deepEqual(validateRegisterRequest(body), invalidRequest());
     }
   });
 
-  it("rejects an extra field", () => {
+  void it("rejects an extra field", () => {
     const result = validateRegisterRequest(register({ role: "admin" }));
     assert.deepEqual(result, invalidRequest());
   });
 
-  it("returns all invalid fields in the documented shape", () => {
+  void it("returns all invalid fields in the documented shape", () => {
     const result = validateRegisterRequest({
       email: "userexample.com",
       password: "abcdefg",

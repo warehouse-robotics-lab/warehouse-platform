@@ -11,8 +11,8 @@ import {
   orderFieldCodes,
 } from "../src/index";
 
-describe("field rules", () => {
-  it("constants match the agreed limits", () => {
+void describe("field rules", () => {
+  void it("constants match the agreed limits", () => {
     assert.equal(EMAIL_MAX_LENGTH, 254);
     assert.equal(PASSWORD_MIN_LENGTH, 8);
     assert.equal(PASSWORD_MAX_LENGTH, 36);
@@ -20,7 +20,7 @@ describe("field rules", () => {
     assert.equal(NAME_MAX_LENGTH, 64);
   });
 
-  it("orderFieldCodes returns the canonical order", () => {
+  void it("orderFieldCodes returns the canonical order", () => {
     assert.deepEqual(FIELD_CODE_ORDER, [
       "REQUIRED",
       "EMAIL_INVALID",

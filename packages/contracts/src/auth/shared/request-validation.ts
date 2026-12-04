@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createErrorResponse,
   fieldCodeSchema,
+  fieldViolationsSchema,
   type ErrorResponse,
   type FieldCode,
   type FieldViolations,
@@ -64,7 +65,7 @@ function fieldViolationsFromIssues(
     message: string;
   }[],
 ): FieldViolations {
-  const fields: FieldViolations = {};
+  const fields: MutableFieldViolations = {};
   for (const issue of issues) {
     const field = issue.path[0];
     if (field !== "email" && field !== "password" && field !== "name") {
@@ -75,11 +76,15 @@ function fieldViolationsFromIssues(
       addViolation(fields, field, code.data);
     }
   }
-  return fields;
+  return fieldViolationsSchema.parse(fields);
 }
 
+type MutableFieldViolations = Partial<
+  Record<keyof FieldViolations, FieldCode[]>
+>;
+
 function addViolation(
-  fields: FieldViolations,
+  fields: MutableFieldViolations,
   field: keyof FieldViolations,
   code: FieldCode,
 ): void {

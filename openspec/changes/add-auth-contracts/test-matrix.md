@@ -24,6 +24,7 @@
 | Состав пароля: без заглавной буквы | `register-validation.test.ts` → `rejects a password without an uppercase letter` |
 | Состав пароля: без строчной буквы | `register-validation.test.ts` → `rejects a password without a lowercase letter` |
 | Состав пароля: без специального символа | `register-validation.test.ts` → `rejects a password without a special character` |
+| Unicode-число вне категории `Nd` считается специальным | `register-validation.test.ts` → `treats a non-decimal Unicode number as a special character` |
 | Пробел не заменяет специальный символ | `register-validation.test.ts` → `does not treat a space as a special character` |
 | Пароль с не-ASCII буквами и цифрой | `register-validation.test.ts` → `accepts a password with non-ASCII letters and digit` |
 | Пароль не изменяется | `register-validation.test.ts` → `preserves leading and trailing spaces in the password`; `login-validation.test.ts` → `preserves the password exactly` |
@@ -58,6 +59,8 @@
 | Несколько неверных полей | `register-validation.test.ts` → `returns all invalid fields in the documented shape` |
 | Код нарушения поля известен клиенту | `field-rules.test.ts` → `orderFieldCodes returns the canonical order` |
 | Порядок кодов в поле | `register-validation.test.ts` → `returns PASSWORD_TOO_SHORT and PASSWORD_WEAK in canonical order`; `error-contract.test.ts` → `createErrorResponse sorts field codes`; `rejects validation field codes outside canonical order` |
+| Коды `VALIDATION_FAILED` ограничены кодами соответствующего поля | `error-contract.test.ts` → `rejects field codes that do not belong to their field` |
+| `REQUIRED` не совмещается с другими кодами поля | `error-contract.test.ts` → `rejects field codes that do not belong to their field` |
 | Ошибка без привязки к полю | `error-contract.test.ts` → `createErrorResponse returns code and message without fields for INVALID_CREDENTIALS` |
 | Ошибка с привязкой к полю | `error-contract.test.ts` → `createErrorResponse sorts field codes` |
 | Одинаковый текст для одного кода | `error-contract.test.ts` → `every top-level code message matches the catalog` |
@@ -110,6 +113,7 @@
 | Пример `createdAt` с `Z` | `auth-openapi.spec.ts` → `shows createdAt with Z in the example` | Change 1 |
 | Пометка «контракт без реализации» | `auth-openapi.spec.ts` → `marks operations as contract-only` | Change 1 |
 | Схемы компонентов из Zod | `auth-openapi.spec.ts` → `generates component schemas from the Zod contracts` | Change 1 |
+| Валидность итогового документа OpenAPI 3.0 | `auth-openapi.spec.ts` → `validates the generated document as OpenAPI 3.0` | Change 1 |
 
 ## Вне Change 1
 

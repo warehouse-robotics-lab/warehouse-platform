@@ -50,6 +50,19 @@ export const fieldCodeSchema = z.enum([
 
 export type FieldCode = z.infer<typeof fieldCodeSchema>;
 
+const emailFieldCodeSchema = z.enum(["REQUIRED", "EMAIL_INVALID"]);
+const passwordFieldCodeSchema = z.enum([
+  "REQUIRED",
+  "PASSWORD_TOO_SHORT",
+  "PASSWORD_TOO_LONG",
+  "PASSWORD_WEAK",
+]);
+const nameFieldCodeSchema = z.enum([
+  "REQUIRED",
+  "NAME_TOO_SHORT",
+  "NAME_TOO_LONG",
+]);
+
 export const FIELD_CODE_ORDER = [
   "REQUIRED",
   "EMAIL_INVALID",
@@ -65,7 +78,9 @@ const fieldCodesByRank = new Map<FieldCode, number>(
   FIELD_CODE_ORDER.map((code, index) => [code, index]),
 );
 
-export function orderFieldCodes(codes: readonly FieldCode[]): FieldCode[] {
+export function orderFieldCodes<Code extends FieldCode>(
+  codes: readonly Code[],
+): Code[] {
   return [...new Set(codes)].sort(
     (left, right) =>
       (fieldCodesByRank.get(left) ?? Number.MAX_SAFE_INTEGER) -
@@ -83,16 +98,19 @@ function hasCanonicalFieldCodeOrder(codes: readonly FieldCode[]): boolean {
 
 export const fieldViolationsSchema = z
   .strictObject({
-    email: z.array(fieldCodeSchema).min(1).optional(),
-    password: z.array(fieldCodeSchema).min(1).optional(),
-    name: z.array(fieldCodeSchema).min(1).optional(),
+    email: z.array(emailFieldCodeSchema).min(1).optional(),
+    password: z.array(passwordFieldCodeSchema).min(1).optional(),
+    name: z.array(nameFieldCodeSchema).min(1).optional(),
   })
   .refine((fields) => {
     const violations = Object.values(fields);
     return (
       violations.some((codes) => codes !== undefined) &&
       violations.every(
-        (codes) => codes === undefined || hasCanonicalFieldCodeOrder(codes),
+        (codes) =>
+          codes === undefined ||
+          (hasCanonicalFieldCodeOrder(codes) &&
+            (!codes.includes("REQUIRED") || codes.length === 1)),
       )
     );
   });
@@ -151,12 +169,15 @@ export function createErrorResponse(
   };
 
   if (code === "VALIDATION_FAILED") {
-    const sortedFields: Record<string, FieldCode[]> = {};
-    for (const field of ["email", "password", "name"] as const) {
-      const codes = fields?.[field];
-      if (codes !== undefined) {
-        sortedFields[field] = orderFieldCodes(codes);
-      }
+    const sortedFields: FieldViolations = {};
+    if (fields?.email !== undefined) {
+      sortedFields.email = orderFieldCodes(fields.email);
+    }
+    if (fields?.password !== undefined) {
+      sortedFields.password = orderFieldCodes(fields.password);
+    }
+    if (fields?.name !== undefined) {
+      sortedFields.name = orderFieldCodes(fields.name);
     }
     body = { ...body, fields: sortedFields };
   } else if (code === "EMAIL_ALREADY_TAKEN") {
