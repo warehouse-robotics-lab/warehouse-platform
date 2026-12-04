@@ -1,3 +1,4 @@
+import { ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
@@ -38,8 +39,12 @@ export function HomePage() {
             >
               Войти
             </Link>
-            <span className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-4 text-[15px] font-medium lg:border-transparent lg:bg-transparent lg:px-0 lg:text-base">
+            <span className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-4 text-[15px] font-medium lg:gap-1.5 lg:border-transparent lg:bg-transparent lg:px-0 lg:text-base">
               Как это работает
+              <ArrowDown
+                aria-hidden="true"
+                className="hidden size-4 lg:block"
+              />
             </span>
           </div>
         </div>
