@@ -126,6 +126,7 @@ apps/
   simulation/          # Node.js: исполнение симуляции
 packages/
   contracts/           # Общие контракты — инструмент обсуждается
+  simulation-core/     # Тестовая основа чистого ядра; поведение ещё не реализовано
   warehouse-renderer/  # Сетка склада на Konva для Web
 docs/
   adr/                 # Архитектурные решения и их статус
@@ -147,7 +148,9 @@ pnpm --filter @warehouse/api test:e2e
 
 Turbo запускает соответствующие скрипты из `package.json` workspace-пакетов.
 `dev`, `build`, `typecheck` и `lint` выполняют задачи Web, API и Simulation.
-`test` запускает модульные тесты API и Web. У Simulation тестовый скрипт пока не объявлен.
+`test` запускает unit-тесты API и проверки `simulation-core`. У Web и приложения
+Simulation тестовый скрипт пока не объявлен. Тесты ядра находятся на красном этапе
+test-first по #44; инструкции и ожидаемые результаты — в [README ядра](packages/simulation-core/README.md).
 `test:integration` проверяет API на отдельной тестовой базе из `TEST_DATABASE_URL`
 и сам применяет миграции в её выделенной схеме. `test:e2e` использует тот же
 setup и `TEST_DATABASE_URL`. Эти наборы запускаются последовательно: каждый
@@ -198,6 +201,11 @@ pnpm --filter @warehouse/api prisma:migrate:deploy
 pnpm --filter @warehouse/api test:e2e
 pnpm --filter @warehouse/api test:integration
 ```
+
+Job `Test` выполняет unit-тесты API и тесты simulation-core. У Web и приложения
+Simulation тестовых скриптов пока нет. До реализации ядра в #45 его проверки
+ожидаемо падают с `Not implemented`; это явно красный этап test-first по #44,
+а не зелёный CI готового ядра. Проверки CI не отключаются.
 
 ## Спецификации OpenSpec
 
