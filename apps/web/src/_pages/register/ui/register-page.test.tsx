@@ -2,7 +2,11 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SubmitRegistration } from "../api/mock-submit-registration";
+import {
+  createMockSubmitRegistration,
+  type RegistrationData,
+  type SubmitRegistration,
+} from "../api/mock-submit-registration";
 import {
   CONFIGURATION_ERROR_TEXT,
   TECHNICAL_ERROR_TEXT,
@@ -19,11 +23,13 @@ import {
   getPasswordField,
   getSubmitButton,
   mockViewportWidth,
+  watchPasswordLeaks,
 } from "./register-form.test-utils";
 import { RegisterPage } from "./register-page";
 
 // Тесты страницы: шапка и заголовок, ссылка «Войти», выбор тестового
-// обработчика по настройкам и переход в кабинет после успеха.
+// обработчика по настройкам, переход в кабинет после успеха и защита пароля
+// с настоящим тестовым обработчиком.
 //
 // Проверяются вручную: открытие `/register` вне каркаса кабинета, переход
 // по «Войти» мышью и клавишей Enter, «Назад» после регистрации. jsdom
@@ -47,6 +53,8 @@ vi.mock("next/navigation", () => ({
  * с таймером. Задаётся только там, где важен момент результата: тест сам
  * завершает вызов. Остальные тесты работают с настоящим тестовым
  * обработчиком, потому что проверяют, как страница читает настройки.
+ * Вызовы `createMockSubmitRegistration` записываются в любом случае:
+ * по ним видно, какие настройки страница передала обработчику.
  */
 const submitOverride = vi.hoisted(() => ({
   current: undefined as SubmitRegistration | undefined,
@@ -57,10 +65,11 @@ vi.mock(import("../api/mock-submit-registration"), async (importOriginal) => {
 
   return {
     ...original,
-    createMockSubmitRegistration: (
-      ...args: Parameters<typeof original.createMockSubmitRegistration>
-    ) =>
-      submitOverride.current ?? original.createMockSubmitRegistration(...args),
+    createMockSubmitRegistration: vi.fn(
+      (...args: Parameters<typeof original.createMockSubmitRegistration>) =>
+        submitOverride.current ??
+        original.createMockSubmitRegistration(...args),
+    ),
   };
 });
 
@@ -83,11 +92,14 @@ function renderRegisterPage() {
  * проверяет настройки: с задержкой по умолчанию (1500 мс) результат пришёл бы
  * позже, чем его ждёт `waitFor` (1000 мс).
  */
-async function submitWithMockResult(result: string) {
+async function submitWithMockResult(
+  result: string,
+  values: Partial<RegistrationData> = {},
+) {
   stubMockSettings({ result, delayMs: "0" });
   const view = renderRegisterPage();
 
-  await fillForm(view.user);
+  await fillForm(view.user, values);
   await view.user.click(getSubmitButton());
 
   return view;
@@ -267,6 +279,90 @@ describe("Настройки тестового обработчика", () => {
     expect(await screen.findByText(TECHNICAL_ERROR_TEXT)).toBeVisible();
     expect(router.replace).not.toHaveBeenCalled();
   });
+});
+
+describe("Настройка ручной проверки", () => {
+  // Задержку и результат по настройкам проверяют тесты тестового обработчика
+  // (mock-submit-registration.test.ts). Здесь — что страница передаёт ему
+  // настройки и подставляет значения по умолчанию только для незаданных.
+  // Обработчик управляемый, поэтому тест не ждёт 1500 мс по умолчанию.
+  it.each([
+    ["Настройки отсутствуют", {}, { result: "success", delayMs: 1500 }],
+    [
+      "Задан только результат",
+      { result: "email-taken" },
+      { result: "email-taken", delayMs: 1500 },
+    ],
+    [
+      "Задана только задержка",
+      { delayMs: "3000" },
+      { result: "success", delayMs: 3000 },
+    ],
+  ])(
+    "%s: страница передаёт обработчику результат и задержку",
+    async (_case, settings, expectedConfig) => {
+      const controlledSubmit = createControlledSubmit();
+      submitOverride.current = controlledSubmit.submitRegistration;
+      stubMockSettings(settings);
+      const { user } = renderRegisterPage();
+
+      await fillForm(user);
+      await user.click(getSubmitButton());
+      await waitFor(() =>
+        expect(controlledSubmit.submitRegistration).toHaveBeenCalledTimes(1),
+      );
+
+      const configs = vi
+        .mocked(createMockSubmitRegistration)
+        .mock.calls.map(([config]) => config);
+
+      expect(configs.length).toBeGreaterThan(0);
+      for (const config of configs) {
+        expect(config).toEqual(expectedConfig);
+      }
+    },
+  );
+});
+
+describe("Защита пароля", () => {
+  const PASSWORD = "Sklad-2026";
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  // С настоящим тестовым обработчиком: пароль не должен попасть в журнал
+  // ни из обработчика, ни из страницы (замечание StasKobles в ревью тестов).
+  it.each([
+    [
+      "success",
+      () => waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1)),
+    ],
+    [
+      "email-taken",
+      () =>
+        waitFor(() =>
+          expectFieldError(getEmailField(), "Эта почта уже зарегистрирована"),
+        ),
+    ],
+    [
+      "technical-error",
+      async () =>
+        expect(await screen.findByText(TECHNICAL_ERROR_TEXT)).toBeVisible(),
+    ],
+  ])(
+    "Результат %s: пароля нет в консоли, хранилищах и cookie",
+    async (result, waitForResult) => {
+      const expectPasswordNotLeaked = watchPasswordLeaks();
+
+      await submitWithMockResult(result, { password: PASSWORD });
+      await waitForResult();
+      await flushAsync();
+
+      expectPasswordNotLeaked(PASSWORD);
+    },
+  );
 });
 
 describe("Ошибки настройки тестового обработчика", () => {

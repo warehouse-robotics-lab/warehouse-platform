@@ -1,6 +1,13 @@
 import { act, waitFor, within } from "@testing-library/react";
-import { inspect } from "node:util";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import {
   expectFieldError,
@@ -11,6 +18,7 @@ import {
   getEmailField,
   getHidePasswordButton,
   getHintButton,
+  getNameField,
   getPasswordField,
   getShowPasswordButton,
   getSubmitButton,
@@ -19,6 +27,7 @@ import {
   renderServerRegisterForm,
   submitValidForm,
   validInput,
+  watchPasswordLeaks,
   type User,
 } from "./register-form.test-utils";
 
@@ -90,9 +99,32 @@ function expectHintClosed() {
   }
 }
 
+/**
+ * Поле пароля ссылается через `aria-describedby` на элемент с текстом
+ * требований (замечание StasKobles в ревью тестов). Одного доступного
+ * описания мало: поле может получить его и без такой ссылки, например
+ * из атрибута `title`. Элемент ищется среди всех `id` в ссылке: при ошибке
+ * поле ссылается ещё и на сообщение.
+ */
 function expectPasswordDescribedByRequirements() {
+  const field = getPasswordField();
+  const describedByIds =
+    field.getAttribute("aria-describedby")?.split(/\s+/) ?? [];
+  const requirements = describedByIds
+    .map((id) => document.getElementById(id))
+    .find((element) =>
+      PASSWORD_REQUIREMENTS.every((part) =>
+        part.test(element?.textContent ?? ""),
+      ),
+    );
+
+  expect(
+    requirements,
+    "aria-describedby поля пароля ссылается на элемент с требованиями",
+  ).toBeInstanceOf(HTMLElement);
+
   for (const part of PASSWORD_REQUIREMENTS) {
-    expect(getPasswordField()).toHaveAccessibleDescription(part);
+    expect(field).toHaveAccessibleDescription(part);
   }
 }
 
@@ -372,32 +404,35 @@ describe("Повторное открытие подсказки после Esca
 });
 
 describe("Защита пароля", () => {
-  const consoleMethods = [
-    "debug",
-    "dir",
-    "error",
-    "info",
-    "log",
-    "table",
-    "trace",
-    "warn",
-  ] as const;
+  /**
+   * Записывает события `submit` на странице. Стандартное действие события —
+   * обычная отправка формы: браузер уходит по адресу формы и при методе GET
+   * добавляет в адрес значения полей, в том числе пароль. jsdom такой переход
+   * не выполняет и без отмены, поэтому неизменный адрес сам по себе ничего
+   * не доказывает. Отмену подтверждает `defaultPrevented` после обработки
+   * события (замечание StasKobles в ревью тестов).
+   */
+  function recordSubmitEvents() {
+    const events: Event[] = [];
+    const record = (event: Event) => events.push(event);
 
-  /** Записи хранилища в виде `ключ=значение`. */
-  function storageEntries(storage: Storage) {
-    return Array.from({ length: storage.length }, (_, index) => {
-      const key = storage.key(index) ?? "";
-      return `${key}=${storage.getItem(key)}`;
-    });
+    window.addEventListener("submit", record, { capture: true });
+    onTestFinished(() =>
+      window.removeEventListener("submit", record, { capture: true }),
+    );
+
+    return events;
+  }
+
+  /** Форму отправили один раз, и обычная отправка браузером отменена. */
+  function expectNativeSubmitPrevented(events: Event[]) {
+    expect(events).toHaveLength(1);
+    expect(events[0]?.defaultPrevented).toBe(true);
   }
 
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it.each([
@@ -421,11 +456,10 @@ describe("Защита пароля", () => {
       (view: ReturnType<typeof renderRegisterForm>) => view.rejectSubmit(),
     ],
   ])(
-    "После отправки (%s): пароля нет в адресе, консоли, хранилищах и cookie",
+    "После отправки (%s): обычная отправка отменена, пароля нет в адресе, консоли, хранилищах и cookie",
     async (_result, settle) => {
-      const consoleSpies = consoleMethods.map((method) =>
-        vi.spyOn(console, method),
-      );
+      const expectPasswordNotLeaked = watchPasswordLeaks();
+      const submitEvents = recordSubmitEvents();
       const initialHref = window.location.href;
       const view = renderRegisterForm();
 
@@ -437,21 +471,25 @@ describe("Защита пароля", () => {
       await settle(view);
       await flushAsync();
 
-      // Адрес не изменился: обычной отправки формы с полями в адресе не было.
+      expectNativeSubmitPrevented(submitEvents);
       expect(window.location.href).toBe(initialHref);
-      expect(storageEntries(localStorage).join("\n")).not.toContain(PASSWORD);
-      expect(storageEntries(sessionStorage).join("\n")).not.toContain(PASSWORD);
-      expect(document.cookie).not.toContain(PASSWORD);
-
-      const consoleOutput = consoleSpies
-        .flatMap((spy) => spy.mock.calls.flat())
-        .map((arg) =>
-          typeof arg === "string" ? arg : inspect(arg, { depth: Infinity }),
-        )
-        .join("\n");
-      expect(consoleOutput).not.toContain(PASSWORD);
+      expectPasswordNotLeaked(PASSWORD);
     },
   );
+
+  it("Отправка клавишей Enter с ошибкой поля: обработчик не вызывается, обычная отправка тоже отменена", async () => {
+    const expectPasswordNotLeaked = watchPasswordLeaks();
+    const submitEvents = recordSubmitEvents();
+    const view = renderRegisterForm();
+
+    await fillForm(view.user, { name: "", password: PASSWORD });
+    await view.user.type(getPasswordField(), "{Enter}");
+    await waitFor(() => expectFieldError(getNameField(), "Укажите имя"));
+
+    expectNativeSubmitPrevented(submitEvents);
+    expect(view.submitRegistration).not.toHaveBeenCalled();
+    expectPasswordNotLeaked(PASSWORD);
+  });
 
   it("До готовности формы: поля и кнопка «Создать аккаунт» недоступны", async () => {
     const { container, hydrate } = renderServerRegisterForm();

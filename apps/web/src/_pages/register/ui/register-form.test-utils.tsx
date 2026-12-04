@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { inspect } from "node:util";
 import { renderToString } from "react-dom/server";
 import { expect, onTestFinished, vi, type Mock } from "vitest";
 
@@ -222,6 +223,56 @@ export async function flushAsync() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+}
+
+/** Методы консоли, через которые пароль мог бы попасть в журнал браузера. */
+const CONSOLE_METHODS = [
+  "debug",
+  "dir",
+  "error",
+  "info",
+  "log",
+  "table",
+  "trace",
+  "warn",
+] as const;
+
+/** Записи хранилища в виде `ключ=значение`. */
+function storageEntries(storage: Storage) {
+  return Array.from({ length: storage.length }, (_, index) => {
+    const key = storage.key(index) ?? "";
+    return `${key}=${storage.getItem(key)}`;
+  });
+}
+
+/**
+ * Следит за консолью с момента вызова до конца теста. Возвращённая проверка
+ * ищет пароль в выводе консоли, в `localStorage`, `sessionStorage` и cookie.
+ * Объекты в выводе консоли разворачиваются целиком, чтобы найти пароль
+ * и во вложенных полях.
+ */
+export function watchPasswordLeaks() {
+  const consoleSpies = CONSOLE_METHODS.map((method) =>
+    vi.spyOn(console, method),
+  );
+
+  onTestFinished(() => {
+    for (const spy of consoleSpies) spy.mockRestore();
+  });
+
+  return function expectPasswordNotLeaked(password: string) {
+    const consoleOutput = consoleSpies
+      .flatMap((spy) => spy.mock.calls.flat())
+      .map((arg) =>
+        typeof arg === "string" ? arg : inspect(arg, { depth: Infinity }),
+      )
+      .join("\n");
+
+    expect(consoleOutput).not.toContain(password);
+    expect(storageEntries(localStorage).join("\n")).not.toContain(password);
+    expect(storageEntries(sessionStorage).join("\n")).not.toContain(password);
+    expect(document.cookie).not.toContain(password);
+  };
 }
 
 /**
