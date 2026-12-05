@@ -16,9 +16,12 @@ export function LandingHeader() {
           aria-label="Навигация лендинга"
           className="flex items-center gap-4 lg:gap-8"
         >
-          <span className="hidden text-sm text-muted-foreground lg:inline">
+          <a
+            href="#how"
+            className="hidden rounded-sm text-sm text-muted-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:inline-flex"
+          >
             Как это работает
-          </span>
+          </a>
           <span className="hidden text-sm text-muted-foreground lg:inline">
             Возможности
           </span>
