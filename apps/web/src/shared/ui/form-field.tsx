@@ -11,7 +11,7 @@ import { cn } from "cn";
  * Отступ текста 11px: вместе с рамкой 1px это 12px от края поля, как в макете.
  */
 export const formInputClassName = cn(
-  "h-11 rounded-md border-input px-[11px] text-base md:text-base",
+  "h-11 rounded-md border-input px-2.75 text-base md:text-base",
   "focus-visible:border-input focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
   "aria-invalid:border-destructive aria-invalid:ring-0",
   "read-only:not-disabled:bg-muted read-only:not-disabled:text-muted-foreground",
