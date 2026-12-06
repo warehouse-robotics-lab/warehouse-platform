@@ -1,4 +1,4 @@
-/** Доменные типы для ревью тестов #44. Исполнение появится только в #45. */
+/** Доменные данные ядра; транспортные конверты и таймер остаются в приложении. */
 export type Cell = { x: number; y: number };
 export type Station = { id: string; position: Cell; name?: string };
 export type ScenarioInput = {
