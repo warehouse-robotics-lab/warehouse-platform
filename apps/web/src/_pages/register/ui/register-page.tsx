@@ -41,7 +41,7 @@ export function RegisterPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-8">
         {/* Отступы 15/23/31px вместе с рамкой 1px — 16/24/32px, как в макете #70. */}
         <div className="w-full max-w-100 rounded-md border bg-card px-3.75 py-5.75 text-card-foreground md:p-7.75">
-          <h1 className="mb-6.5 text-[28px] leading-8 font-semibold">
+          <h1 className="mb-6 text-[28px] leading-9 font-semibold">
             Регистрация
           </h1>
           <RegisterForm
@@ -58,11 +58,11 @@ export function RegisterPage() {
               config.ok ? undefined : CONFIGURATION_ERROR_TEXT
             }
           />
-          <p className="mt-6.5 text-center text-sm leading-5 text-muted-foreground">
+          <p className="mt-6 text-center text-sm leading-5 text-muted-foreground">
             Уже есть аккаунт?{" "}
             <Link
               href="/login"
-              className="inline-block rounded-sm px-1 py-2.5 font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+              className="inline-block rounded-sm px-1 py-3 font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
             >
               Войти
             </Link>
