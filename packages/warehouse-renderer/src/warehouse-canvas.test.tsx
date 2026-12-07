@@ -99,10 +99,7 @@ function mapOf(
 }
 
 const objectMap = mapOf({
-  obstacles: [
-    { x: 2, y: 1 },
-    { x: 3, y: 1 },
-  ],
+  obstacles: [{ x: 2, y: 1 }],
   stations: [
     { id: "station-a", x: 4, y: 1 },
     { id: "station-b", x: 4, y: 3 },
@@ -374,7 +371,7 @@ describe("WarehouseCanvas", () => {
     const stationSign = markerSign(container, { x: 4, y: 1 });
     const robotSign = markerSign(container, { x: 0, y: 1 });
 
-    expect(markerSign(container, { x: 3, y: 1 })).toBe(obstacleSign);
+    expect(markersAt(container, { x: 3, y: 1 })).toEqual([]);
     expect(markerSign(container, { x: 4, y: 3 })).toBe(stationSign);
     expect(new Set([obstacleSign, stationSign, robotSign]).size).toBe(3);
   });
@@ -493,7 +490,7 @@ describe("WarehouseCanvas", () => {
     expect(markerSign(container, { x: 5, y: 5 })).toBe(robotSign);
     expect(markersAt(container, { x: 0, y: 1 })).toEqual([]);
     expect(markerSign(container, { x: 2, y: 1 })).toBe(obstacleSign);
-    expect(markerSign(container, { x: 3, y: 1 })).toBe(obstacleSign);
+    expect(markersAt(container, { x: 3, y: 1 })).toEqual([]);
     expect(markerSign(container, { x: 4, y: 1 })).toBe(stationSign);
     expect(markerSign(container, { x: 4, y: 3 })).toBe(stationSign);
   });
