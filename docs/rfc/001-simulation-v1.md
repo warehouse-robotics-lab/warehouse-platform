@@ -13,6 +13,8 @@
 4. [Сквозной пример](001-simulation-v1/delivery-example.md): входные данные,
    начальное состояние, результаты шагов и данные доменных событий.
 5. [Сценарии тестов движения](001-simulation-v1/test-scenarios.md).
+6. [Вход, валидация и начальное состояние](001-simulation-v1/input-validation.md):
+   правила запуска и примеры по согласованной спецификации #35.
 
 ## Устройство
 
@@ -30,8 +32,9 @@
 
 Предлагаемый интерфейс ядра:
 
-- `createInitialState(input) → state` — проверяет данные сценария и создаёт
-  начальное доменное состояние; при невалидном входе возвращает ошибку валидации.
+- `createInitialState(input) → { ok: true, state } | { ok: false, error }` —
+  проверяет сценарий; возвращает начальное состояние или одну ошибку
+  `INVALID_SCENARIO` с `field` и `reason` по [правилам валидации](001-simulation-v1/input-validation.md).
 - `applyControl(state, command) → nextState` — выполняет `pause` или `resume`,
   сохраняя позицию, груз, маршрут, этап задания и `tick`.
 - `step(state) → { nextState, events }` — рассчитывает один шаг доставки.
