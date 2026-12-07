@@ -25,17 +25,25 @@ const result = createInitialState({
     deliveryStationId: "delivery-1",
   },
 });
+
 assert.equal(result.ok, true);
+
 let state = result.state;
 const eventTicks = [];
+
 console.log(JSON.stringify({ state, events: [] }));
+
 // Bound the example so a broken transition cannot leave it running forever.
 for (let i = 0; i < 13; i++) {
   const { nextState, events } = step(state);
+
   state = nextState;
+
   if (events.length) eventTicks.push(state.tick);
+
   console.log(JSON.stringify({ state, events }));
 }
+
 assert.equal(state.tick, 13);
 assert.equal(state.task.status, "completed");
 assert.equal(state.robot.carryingTaskId, null);

@@ -29,44 +29,58 @@ function readScenario(input: unknown): ScenarioInput {
   const source = readObject(input, "input");
   const warehouseId = readString(source.warehouseId, "warehouseId");
   const runId = readString(source.runId, "runId");
+
   const map = readObject(source.map, "map");
   const mapId = readString(map.mapId, "map.mapId");
   const mapVersion = readNumber(map.mapVersion, "map.mapVersion");
   const width = readNumber(map.width, "map.width");
   const height = readNumber(map.height, "map.height");
+
   const obstacles: Cell[] = [];
+
   for (const [index, value] of readArray(
     map.obstacles,
     "map.obstacles",
   ).entries()) {
     obstacles.push(readCell(value, `map.obstacles[${index}]`));
   }
+
   const stationInputs = readArray(map.stations, "map.stations");
+
   if (stationInputs.length !== 2) {
     throw new InvalidScenario("map.stations", "INVALID_COUNT");
   }
+
   const stations: Station[] = [];
+
   for (const [index, value] of stationInputs.entries()) {
     const field = `map.stations[${index}]`;
     const sourceStation = readObject(value, field);
+
     const station: Station = {
       id: readString(sourceStation.id, `${field}.id`),
       position: readCell(sourceStation.position, `${field}.position`),
     };
+
     if ("name" in sourceStation) {
       if (typeof sourceStation.name !== "string") {
         throw new InvalidScenario(`${field}.name`, "INVALID_TYPE");
       }
+
       station.name = sourceStation.name;
     }
+
     stations.push(station);
   }
+
   const robot = readObject(map.initialRobot, "map.initialRobot");
   const initialRobot = {
     id: readString(robot.id, "map.initialRobot.id"),
     position: readCell(robot.position, "map.initialRobot.position"),
   };
+
   const task = readObject(source.task, "task");
+
   return {
     warehouseId,
     runId,
@@ -109,14 +123,17 @@ function validateValues({
     [task.pickupStationId, "task.pickupStationId"],
     [task.deliveryStationId, "task.deliveryStationId"],
   ];
+
   for (const [value, field] of identifiers) {
     if (value.length === 0 || value.trim() !== value) {
       throw new InvalidScenario(field, "INVALID_ID");
     }
   }
+
   if (!Number.isSafeInteger(map.mapVersion) || map.mapVersion <= 0) {
     throw new InvalidScenario("map.mapVersion", "INVALID_MAP_VERSION");
   }
+
   for (const dimension of ["width", "height"] as const) {
     if (map[dimension] !== 20) {
       throw new InvalidScenario(`map.${dimension}`, "INVALID_DIMENSIONS");
@@ -136,12 +153,15 @@ function validateCoordinates(map: ScenarioInput["map"]): void {
     ]),
     [map.initialRobot.position, "map.initialRobot.position"],
   ];
+
   for (const [position, field] of positions) {
     for (const axis of ["x", "y"] as const) {
       const value = position[axis];
+
       if (!Number.isInteger(value)) {
         throw new InvalidScenario(`${field}.${axis}`, "NOT_FINITE_INTEGER");
       }
+
       if (value < 0 || value >= 20) {
         throw new InvalidScenario(`${field}.${axis}`, "OUT_OF_BOUNDS");
       }
@@ -153,43 +173,58 @@ const cellKey = ({ x, y }: Cell): string => `${x},${y}`;
 
 function validatePlacementAndReferences({ map, task }: ScenarioInput): void {
   const obstacles = new Set<string>();
+
   for (const [index, position] of map.obstacles.entries()) {
     const key = cellKey(position);
+
     if (obstacles.has(key)) {
       throw new InvalidScenario(`map.obstacles[${index}]`, "DUPLICATE_CELL");
     }
+
     obstacles.add(key);
   }
+
   const stationIds = new Set<string>();
+
   for (const [index, station] of map.stations.entries()) {
     if (stationIds.has(station.id)) {
       throw new InvalidScenario(`map.stations[${index}].id`, "DUPLICATE_ID");
     }
+
     stationIds.add(station.id);
   }
+
   // Check all station/obstacle intersections before station/station intersections.
   for (const [index, station] of map.stations.entries()) {
     if (obstacles.has(cellKey(station.position))) {
       throw new InvalidScenario(`map.stations[${index}].position`, "OVERLAP");
     }
   }
+
   const stationCells = new Set<string>();
+
   for (const [index, station] of map.stations.entries()) {
     const key = cellKey(station.position);
+
     if (stationCells.has(key)) {
       throw new InvalidScenario(`map.stations[${index}].position`, "OVERLAP");
     }
+
     stationCells.add(key);
   }
+
   const robotCell = cellKey(map.initialRobot.position);
+
   if (obstacles.has(robotCell) || stationCells.has(robotCell)) {
     throw new InvalidScenario("map.initialRobot.position", "OVERLAP");
   }
+
   for (const reference of ["pickupStationId", "deliveryStationId"] as const) {
     if (!stationIds.has(task[reference])) {
       throw new InvalidScenario(`task.${reference}`, "UNKNOWN_STATION");
     }
   }
+
   if (task.pickupStationId === task.deliveryStationId) {
     throw new InvalidScenario("task.deliveryStationId", "SAME_STATION");
   }
@@ -198,9 +233,11 @@ function validatePlacementAndReferences({ map, task }: ScenarioInput): void {
 export function createInitialState(input: unknown): InitialStateResult {
   try {
     const scenario = readScenario(input);
+
     validateValues(scenario);
     validateCoordinates(scenario.map);
     validatePlacementAndReferences(scenario);
+
     return {
       ok: true,
       state: {
@@ -231,6 +268,7 @@ export function createInitialState(input: unknown): InitialStateResult {
       !(error instanceof InputStructureError)
     )
       throw error;
+
     return {
       ok: false,
       error: {

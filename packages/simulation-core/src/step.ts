@@ -9,5 +9,6 @@ export function step(state: SimulationState): StepResult {
   ) {
     return { nextState: state, events: [] };
   }
+
   return computeTransition(state);
 }
