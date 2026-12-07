@@ -107,24 +107,15 @@ pnpm --filter @warehouse/api prisma:generate
 pnpm --filter @warehouse/api prisma:migrate
 ```
 
-Для интеграционных тестов создайте отдельную тестовую базу один раз:
-
-```sh
-docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" warehouse_test'
-```
-
-Тестовая база указывается в `TEST_DATABASE_URL` из `apps/api/.env`.
-`TEST_DATABASE_URL` должен указывать на другую физическую базу, чем
-`DATABASE_URL`: перед изменениями setup сравнивает host, port и имя базы и
-останавливается при совпадении. Схема из `?schema=` (`warehouse_api` в примере)
-пересоздаётся автоматически, миграции применяются в неё.
+Для интеграционных и e2e-тестов подготовьте одноразовую тестовую базу и
+ограниченную роль по инструкции в [README API](apps/api/README.md). Укажите
+их в `TEST_DATABASE_URL` из `apps/api/.env`; пример — в `apps/api/.env.example`.
 
 Подробности о переменных окружения, миграциях и проверках — в
-[README API](apps/api/README.md). Интеграционные тесты API используют
-отдельную тестовую базу: setup пересоздаёт только выделенную схему и применяет
-миграции, затем тесты создают и удаляют записи `User` в этой схеме. Объекты в
-`public` и других схемах не изменяются; при наличии `public.User` setup
-останавливается с диагностикой.
+[README API](apps/api/README.md). Интеграционные и e2e-тесты API используют
+полностью одноразовую тестовую базу. Setup удаляет схему из `?schema=` с
+`CASCADE` и применяет миграции; зависимые объекты в других схемах также могут
+быть удалены. Не размещайте в тестовой базе нужные данные.
 
 ## Структура
 
@@ -134,8 +125,8 @@ apps/
   api/                 # NestJS: API, доступ и данные
   simulation/          # Node.js: исполнение симуляции
 packages/
-  contracts/           # Общие контракты — инструмент обсуждается
-  warehouse-renderer/  # Компонент карты — библиотека обсуждается
+  contracts/           # Общие Zod-контракты авторизации для API и Web
+  warehouse-renderer/  # Сетка склада на Konva для Web
 docs/
   adr/                 # Архитектурные решения и их статус
 ```
@@ -156,10 +147,13 @@ pnpm --filter @warehouse/api test:e2e
 
 Turbo запускает соответствующие скрипты из `package.json` workspace-пакетов.
 `dev`, `build`, `typecheck` и `lint` выполняют задачи Web, API и Simulation.
-`test` запускает unit-тесты API; у Web и Simulation тестовый скрипт пока не объявлен.
+`test` запускает модульные тесты Contracts, API и Web. У Simulation тестовый скрипт пока не объявлен.
 `test:integration` проверяет API на отдельной тестовой базе из `TEST_DATABASE_URL`
-и сам применяет миграции в её выделенной схеме. `test:e2e` использует базу из
-`DATABASE_URL` и требует запущенной PostgreSQL с применёнными миграциями.
+и сам применяет миграции в её выделенной схеме. `test:e2e` использует тот же
+setup и `TEST_DATABASE_URL`. Эти наборы запускаются последовательно: каждый
+пересоздаёт выделенную тестовую схему. В CI integration-набор также проверяет
+защиту от двух разных адресов одной базы; локально этот сценарий включается
+отдельно, как описано в [README API](apps/api/README.md).
 
 ## CI
 
@@ -175,7 +169,7 @@ Workflow GitHub Actions из `.github/workflows/ci.yml` запускается �
 - `Typecheck` — `pnpm typecheck`;
 - `Build` — `pnpm build`;
 - `Test` — `pnpm test`.
-- `API database tests` — integration и e2e-тесты API на PostgreSQL.
+- `API database tests` — проверка безопасности setup, integration и e2e API.
 
 Каждая job устанавливает зависимости командой `pnpm install --frozen-lockfile`.
 Это гарантирует, что CI завершится ошибкой, если `package.json` и
@@ -192,20 +186,18 @@ pnpm typecheck
 pnpm build
 pnpm test
 ```
+Задание `Test` запускает модульные тесты Contracts, API и Web. У Simulation пока нет скрипта `test`.
 
-В отличие от unit-тестов, database-проверки требуют подготовленной PostgreSQL,
-баз `warehouse` и `warehouse_test`, а также `DATABASE_URL` и
-`TEST_DATABASE_URL`. Подготовьте их по инструкции в
+В отличие от unit-тестов, database-проверки требуют запущенной PostgreSQL,
+одноразовой тестовой базы, а также `DATABASE_URL` и `TEST_DATABASE_URL`.
+Подготовьте их по инструкции в
 [README API](apps/api/README.md), затем выполните:
 
 ```sh
 pnpm --filter @warehouse/api prisma:migrate:deploy
-pnpm --filter @warehouse/api test:integration
 pnpm --filter @warehouse/api test:e2e
+pnpm --filter @warehouse/api test:integration
 ```
-
-Сейчас тесты есть только у API. У Web и Simulation тестовых скриптов нет, поэтому
-job `Test` выполняет только unit-тесты API.
 
 ## Спецификации OpenSpec
 
