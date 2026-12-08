@@ -22,9 +22,12 @@ export function LandingHeader() {
           >
             Как это работает
           </a>
-          <span className="hidden text-sm text-muted-foreground lg:inline">
+          <a
+            href="#features"
+            className="hidden rounded-sm text-sm text-muted-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:inline-flex"
+          >
             Возможности
-          </span>
+          </a>
           <a
             href="https://github.com/warehouse-robotics-lab/warehouse-platform"
             className="hidden rounded-sm text-sm text-muted-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:inline-flex"
