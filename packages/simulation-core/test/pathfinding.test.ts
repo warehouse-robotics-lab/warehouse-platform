@@ -209,3 +209,20 @@ test("BFS: remains deterministic after another search and preserves input", () =
   findRoute(input({ x: 19, y: 19 }, { x: 18, y: 18 }));
   expect(findRoute(structuredClone(data))).toStrictEqual(first);
 });
+
+for (const behavior of ["throws", "skips elements"] as const) {
+  test(`BFS: ignores overridden obstacles.entries that ${behavior}`, () => {
+    const data = input({ x: 0, y: 1 }, { x: 4, y: 1 }, cells([2, 1], [2, 2]));
+    const expected = findRoute(data);
+
+    Object.defineProperty(data.obstacles, "entries", {
+      value: () => {
+        if (behavior === "throws") throw new Error("Unexpected entries call");
+
+        return [][Symbol.iterator]();
+      },
+    });
+
+    expect(findRoute(data)).toStrictEqual(expected);
+  });
+}

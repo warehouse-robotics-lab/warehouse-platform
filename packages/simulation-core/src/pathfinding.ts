@@ -14,13 +14,11 @@ function readPathInput(input: unknown): PathInput {
   const width = readNumber(source.width, "width");
   const height = readNumber(source.height, "height");
 
+  const obstacleInputs = readArray(source.obstacles, "obstacles");
   const obstacles: Cell[] = [];
 
-  for (const [index, value] of readArray(
-    source.obstacles,
-    "obstacles",
-  ).entries()) {
-    obstacles.push(readCell(value, `obstacles[${index}]`));
+  for (let index = 0; index < obstacleInputs.length; index++) {
+    obstacles.push(readCell(obstacleInputs[index], `obstacles[${index}]`));
   }
 
   const from = readCell(source.from, "from");

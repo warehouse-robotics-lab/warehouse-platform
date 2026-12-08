@@ -36,13 +36,11 @@ function readScenario(input: unknown): ScenarioInput {
   const width = readNumber(map.width, "map.width");
   const height = readNumber(map.height, "map.height");
 
+  const obstacleInputs = readArray(map.obstacles, "map.obstacles");
   const obstacles: Cell[] = [];
 
-  for (const [index, value] of readArray(
-    map.obstacles,
-    "map.obstacles",
-  ).entries()) {
-    obstacles.push(readCell(value, `map.obstacles[${index}]`));
+  for (let index = 0; index < obstacleInputs.length; index++) {
+    obstacles.push(readCell(obstacleInputs[index], `map.obstacles[${index}]`));
   }
 
   const stationInputs = readArray(map.stations, "map.stations");
@@ -53,9 +51,9 @@ function readScenario(input: unknown): ScenarioInput {
 
   const stations: Station[] = [];
 
-  for (const [index, value] of stationInputs.entries()) {
+  for (let index = 0; index < stationInputs.length; index++) {
     const field = `map.stations[${index}]`;
-    const sourceStation = readObject(value, field);
+    const sourceStation = readObject(stationInputs[index], field);
 
     const station: Station = {
       id: readString(sourceStation.id, `${field}.id`),

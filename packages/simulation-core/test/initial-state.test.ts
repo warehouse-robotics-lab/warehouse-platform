@@ -451,3 +451,22 @@ for (const [name, edit, field, reason] of priorityCases) {
     });
   });
 }
+
+for (const field of ["obstacles", "stations"] as const) {
+  for (const behavior of ["throws", "skips elements"] as const) {
+    test(`initialization: ignores overridden ${field}.entries that ${behavior}`, () => {
+      const input = scenario();
+      const expected = createInitialState(scenario());
+
+      Object.defineProperty(input.map[field], "entries", {
+        value: () => {
+          if (behavior === "throws") throw new Error("Unexpected entries call");
+
+          return [][Symbol.iterator]();
+        },
+      });
+
+      expect(createInitialState(input)).toStrictEqual(expected);
+    });
+  }
+}
