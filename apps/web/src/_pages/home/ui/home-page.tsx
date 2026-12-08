@@ -1,3 +1,4 @@
+import { LandingFinalSection } from "./landing-final-section";
 import { LandingFeaturesSection } from "./landing-features-section";
 import { ArrowDown } from "lucide-react";
 import Link from "next/link";
@@ -60,6 +61,7 @@ export function HomePage() {
         </div>
         <HowItWorksSection />
         <LandingFeaturesSection />
+        <LandingFinalSection />
       </main>
     </>
   );
