@@ -1,4 +1,10 @@
-import { act, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import {
   afterEach,
   beforeEach,
@@ -175,6 +181,25 @@ describe("Показ и скрытие пароля", () => {
     expect(getShowPasswordButton()).toHaveFocus();
   });
 
+  it("Нажатие мышью в Safari: кнопка в фокусе, хотя нажатие фокус не переводит", async () => {
+    const { user } = renderRegisterForm();
+
+    await user.type(getPasswordField(), PASSWORD);
+    // Safari на macOS не переводит фокус на кнопку при нажатии мышью
+    // (замечание StasKobles в ревью реализации). `fireEvent.click` так же
+    // отправляет событие `click` без смены фокуса.
+    fireEvent.click(getShowPasswordButton());
+
+    expect(getPasswordField()).toHaveAttribute("type", "text");
+    expect(getHidePasswordButton()).toHaveFocus();
+
+    act(() => getPasswordField().focus());
+    fireEvent.click(getHidePasswordButton());
+
+    expect(getPasswordField()).toHaveAttribute("type", "password");
+    expect(getShowPasswordButton()).toHaveFocus();
+  });
+
   it.each([
     ["Enter", "{Enter}"],
     ["пробел", " "],
@@ -279,6 +304,20 @@ describe("Открытие подсказки к паролю", () => {
 
     await waitFor(expectHintOpen);
     expect(getHintButton()).toHaveFocus();
+  });
+
+  it("Открытие с клавиатуры: у подсказки доступное имя «Требования к паролю»", async () => {
+    const { user } = renderRegisterForm();
+
+    await tabToHintButton(user);
+    await user.keyboard("{Enter}");
+    await waitFor(expectHintOpen);
+
+    // Подсказка — диалог Base UI. Имя ему нужно отдельно от значка
+    // (замечание StasKobles в ревью реализации).
+    expect(screen.getByRole("dialog", { name: "Требования к паролю" })).toBe(
+      queryOpenHint(),
+    );
   });
 
   it("Переход на значок клавишей Tab: подсказка не открывается", async () => {

@@ -1,5 +1,13 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import {
   CONFIGURATION_ERROR_TEXT,
@@ -39,6 +47,54 @@ async function showTechnicalError(view: ReturnType<typeof renderRegisterForm>) {
   await view.resolveSubmit("technical-error");
   expect(await screen.findByText(TECHNICAL_ERROR_TEXT)).toBeVisible();
 }
+
+/** Скрытая область, через которую объявляется занятая почта. */
+function getEmailTakenStatus() {
+  return screen.getByRole("status");
+}
+
+/**
+ * Записывает, что поле сообщает о себе в момент каждого события `focus`:
+ * программа экранного доступа читает поле именно тогда (замечание
+ * Tatyana0212-sts в ревью реализации). Описание собирается по ссылкам
+ * `aria-describedby` на момент события, а не после обновления формы.
+ * Текст области объявления записывается, чтобы проверить порядок:
+ * сначала фокус, затем объявление.
+ */
+function recordFocusEvents(field: HTMLElement) {
+  const records: Array<{
+    invalid: string | null;
+    description: string;
+    announcement: string;
+  }> = [];
+
+  function record() {
+    const ids = field.getAttribute("aria-describedby")?.split(/\s+/) ?? [];
+
+    records.push({
+      invalid: field.getAttribute("aria-invalid"),
+      description: ids
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" "),
+      announcement: getEmailTakenStatus().textContent,
+    });
+  }
+
+  field.addEventListener("focus", record);
+  onTestFinished(() => field.removeEventListener("focus", record));
+
+  return records;
+}
+
+/**
+ * Событие фокуса, при котором сообщение о занятой почте уже связано с полем,
+ * а в области объявления ещё пусто.
+ */
+const FOCUS_WITH_EMAIL_TAKEN = {
+  invalid: "true",
+  description: expect.stringContaining("Эта почта уже зарегистрирована"),
+  announcement: "",
+};
 
 describe("Ожидание результата отправки", () => {
   it("Отправка корректной формы: обработчик вызван один раз, форма ждёт", async () => {
@@ -271,6 +327,71 @@ describe("Почта уже зарегистрирована", () => {
 
     expectFieldError(getEmailField(), "Эта почта уже зарегистрирована");
     expect(getEmailField()).toHaveFocus();
+  });
+
+  it("Переход фокуса в поле почты: сообщение уже связано с полем, затем объявляется", async () => {
+    const { user, submitRegistration, resolveSubmit } = renderRegisterForm();
+
+    await submitValidForm(user, submitRegistration);
+    const focusEvents = recordFocusEvents(getEmailField());
+
+    await resolveSubmit("email-taken");
+
+    expect(getEmailField()).toHaveFocus();
+    expect(focusEvents).toEqual([FOCUS_WITH_EMAIL_TAKEN]);
+    expect(getEmailTakenStatus()).toHaveTextContent(
+      "Эта почта уже зарегистрирована",
+    );
+  });
+
+  it("Отправка клавишей Enter из поля «Почта»: сообщение объявляется, хотя фокус уже в поле", async () => {
+    const { user, submitRegistration, resolveSubmit } = renderRegisterForm();
+
+    await fillForm(user);
+    await user.click(getEmailField());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(submitRegistration).toHaveBeenCalled());
+    expect(getEmailField()).toHaveFocus();
+
+    await resolveSubmit("email-taken");
+
+    // Фокус уже был в поле, нового события `focus` нет, и поле не будет
+    // прочитано заново (замечание StasKobles в ревью реализации). Сообщение
+    // звучит через область объявления.
+    expectFieldError(getEmailField(), "Эта почта уже зарегистрирована");
+    expect(getEmailField()).toHaveFocus();
+    expect(getEmailTakenStatus()).toHaveTextContent(
+      "Эта почта уже зарегистрирована",
+    );
+  });
+
+  it("Область объявления: есть до ответа, очищается при новой отправке и изменении почты", async () => {
+    const { user, submitRegistration, resolveSubmit } = renderRegisterForm();
+
+    expect(getEmailTakenStatus()).toBeEmptyDOMElement();
+
+    await submitValidForm(user, submitRegistration);
+    await resolveSubmit("email-taken");
+    expect(getEmailTakenStatus()).toHaveTextContent(
+      "Эта почта уже зарегистрирована",
+    );
+
+    // Повторная отправка: пока форма ждёт, область пуста, и тот же ответ
+    // объявляется снова.
+    await user.click(getSubmitButton());
+    await waitFor(() => expect(submitRegistration).toHaveBeenCalledTimes(2));
+    expect(getEmailTakenStatus()).toBeEmptyDOMElement();
+    const focusEvents = recordFocusEvents(getEmailField());
+    await resolveSubmit("email-taken");
+    expect(focusEvents).toEqual([FOCUS_WITH_EMAIL_TAKEN]);
+    expect(getEmailTakenStatus()).toHaveTextContent(
+      "Эта почта уже зарегистрирована",
+    );
+
+    // Почта изменена, сообщение под полем исчезло: в области его тоже нет.
+    await user.type(getEmailField(), "m");
+    await waitFor(() => expectNoFieldError(getEmailField()));
+    expect(getEmailTakenStatus()).toBeEmptyDOMElement();
   });
 
   it("Изменение почты после ошибки: сообщение исчезает, дальше действуют обычные правила", async () => {
