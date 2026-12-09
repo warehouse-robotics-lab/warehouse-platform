@@ -36,7 +36,12 @@ export function PasswordInput({
         type="button"
         disabled={disabled}
         aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
-        onClick={() => setVisible((value) => !value)}
+        onClick={(event) => {
+          setVisible((value) => !value);
+          // Safari на macOS не переводит фокус на кнопку при нажатии мышью.
+          // Фокус ставится явно, чтобы он остался на кнопке во всех браузерах.
+          event.currentTarget.focus();
+        }}
         className="absolute top-0 right-3 flex size-11 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50"
       >
         {visible ? (
