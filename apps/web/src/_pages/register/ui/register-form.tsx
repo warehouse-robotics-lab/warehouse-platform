@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type SubmitEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { useForm, type FieldError } from "react-hook-form";
 
 import { FormAlert } from "@/shared/ui/form-alert";
@@ -90,6 +91,8 @@ export function RegisterForm({
   );
   const [isPending, setIsPending] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
+  // Занятая почта объявлена через скрытую область (см. разметку под полем почты).
+  const [isEmailTakenAnnounced, setIsEmailTakenAnnounced] = useState(false);
   const [passwordHintSpace, setPasswordHintSpace] = useState(0);
   // Флаг в ref виден сразу, без перерисовки: вторая отправка до обновления
   // экрана (двойной клик, два Enter) уже его видит (решение 4).
@@ -129,6 +132,7 @@ export function RegisterForm({
     }
 
     setSubmitError(undefined);
+    setIsEmailTakenAnnounced(false);
     setIsPending(true);
 
     let result: RegistrationResult | "exception";
@@ -151,14 +155,27 @@ export function RegisterForm({
     }
 
     submitLockRef.current = false;
-    setIsPending(false);
 
     if (result === "email-taken") {
-      setError("email", { type: "server", message: "EMAIL_ALREADY_TAKEN" });
-      // Не `setFocus`: он переводит фокус только после `setTimeout`,
-      // а фокус должен оказаться в поле вместе с сообщением.
+      // React обновляет страницу сразу, до перевода фокуса: в момент фокуса
+      // сообщение уже связано с полем через `aria-describedby`, а поле
+      // снова редактируется. Иначе программа экранного доступа прочитала бы
+      // поле без ошибки.
+      flushSync(() => {
+        setIsPending(false);
+        setError("email", { type: "server", message: "EMAIL_ALREADY_TAKEN" });
+      });
+      // Не `setFocus` из react-hook-form: он переводит фокус только после
+      // `setTimeout`. Если фокус уже в поле (отправка клавишей Enter
+      // из «Почты»), `focus()` ничего не делает.
       emailInputRef.current?.focus();
+      // VoiceOver не произносит `aria-describedby` вместе с полем, а читает
+      // его позже как подсказку, и та легко теряется. Поэтому сообщение
+      // ещё и объявляется через скрытую область. Текст появляется после
+      // перевода фокуса: сначала звучит поле, затем сообщение.
+      setIsEmailTakenAnnounced(true);
     } else {
+      setIsPending(false);
       setSubmitError(TECHNICAL_ERROR_TEXT);
     }
   }
@@ -224,6 +241,16 @@ export function RegisterForm({
             />
           )}
         </FormField>
+        {/* Область объявления занятой почты. `role="status"` — вежливая
+            область, как `aria-live="polite"`. Она есть на странице и пустая:
+            экранный диктор объявляет только изменения в области, которая уже
+            была на странице. Текст убирается, когда сообщение под полем почты
+            исчезает. */}
+        <div role="status" className="sr-only">
+          {isEmailTakenAnnounced && errors.email?.type === "server"
+            ? getFieldErrorText("email", "EMAIL_ALREADY_TAKEN")
+            : null}
+        </div>
         <FormField
           id={FIELD_IDS.password}
           label="Пароль"
