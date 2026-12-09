@@ -1,4 +1,4 @@
-import { Bot, CircleCheck, Package } from "lucide-react";
+import { Bot, CircleCheck, PackageCheck } from "lucide-react";
 import Link from "next/link";
 
 export function LandingFinalSection() {
@@ -71,7 +71,7 @@ export function LandingFinalSection() {
             stroke="white"
             strokeWidth={2}
           />
-          <Package x={-11} y={-11} size={22} color="white" />
+          <PackageCheck x={-11} y={-11} size={22} color="white" />
           <rect x={-160} y={-12} width={124} height={24} rx={5} fill="white" />
           <text x={-152} y={4} fill="#0F172A" fontSize={12} fontWeight={600}>
             Отгрузка
@@ -189,7 +189,7 @@ export function LandingFinalSection() {
             stroke="white"
             strokeWidth={2}
           />
-          <Package x={-10} y={-10} size={20} color="white" />
+          <PackageCheck x={-10} y={-10} size={20} color="white" />
           <rect x={-150} y={13} width={114} height={21} rx={5} fill="white" />
           <text x={-143} y={27} fill="#0F172A" fontSize={10} fontWeight={600}>
             Отгрузка
