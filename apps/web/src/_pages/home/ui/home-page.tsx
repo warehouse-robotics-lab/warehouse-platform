@@ -1,3 +1,4 @@
+import { LandingFooter } from "./landing-footer";
 import { LandingFinalSection } from "./landing-final-section";
 import { LandingFeaturesSection } from "./landing-features-section";
 import { ArrowDown } from "lucide-react";
@@ -63,6 +64,7 @@ export function HomePage() {
         <LandingFeaturesSection />
         <LandingFinalSection />
       </main>
+      <LandingFooter />
     </>
   );
 }
