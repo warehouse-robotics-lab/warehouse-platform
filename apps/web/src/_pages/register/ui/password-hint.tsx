@@ -130,6 +130,12 @@ export function PasswordHint({
                 "max-w-[calc(100vw-2rem)]",
               )}
             >
+              {/* Имя диалога для программ экранного доступа: Base UI связывает
+                  его с подсказкой через `aria-labelledby`. Видимый текст
+                  подсказки не меняется. */}
+              <PopoverPrimitive.Title className="sr-only">
+                Требования к паролю
+              </PopoverPrimitive.Title>
               <PasswordRequirements />
             </PopoverPrimitive.Popup>
           </PopoverPrimitive.Positioner>
