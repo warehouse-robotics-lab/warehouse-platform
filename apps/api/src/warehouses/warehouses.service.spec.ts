@@ -1,5 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
+import { warehouseMapCases } from '../../test/fixtures/warehouse-map';
 import {
   WarehousesService,
   type WarehousePersistence,
@@ -14,6 +15,7 @@ const body = { name: 'Основной склад' };
 const first: WarehouseRecord = {
   uuid: warehouseUuid,
   name: 'Основной склад',
+  map: {},
   ownerUuid: ownerA,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -135,13 +137,13 @@ describe('WarehousesService owner scope', () => {
       });
     });
 
-    it('renames in one owner-scoped mutation without a prior read', async () => {
-      const renamed = { ...ownRow, name: 'Новое имя' };
-      persistence.updateManyAndReturn.mockResolvedValue([renamed]);
+    it('updates in one owner-scoped mutation without a prior read', async () => {
+      const updated = { ...ownRow, name: 'Новое имя' };
+      persistence.updateManyAndReturn.mockResolvedValue([updated]);
 
       expect(
-        await capture(() => service.rename(ownScope, { name: 'Новое имя' })),
-      ).toEqual({ ok: true, value: renamed });
+        await capture(() => service.update(ownScope, { name: 'Новое имя' })),
+      ).toEqual({ ok: true, value: updated });
       expect(persistence.updateManyAndReturn).toHaveBeenCalledTimes(1);
       expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
         where: { uuid: warehouseUuid, ownerUuid },
@@ -150,6 +152,26 @@ describe('WarehousesService owner scope', () => {
       expect(persistence.findFirst).not.toHaveBeenCalled();
       expect(persistence.findMany).not.toHaveBeenCalled();
     });
+
+    it.each(warehouseMapCases)(
+      'replaces map with %s in one owner-scoped mutation',
+      async (_case, map) => {
+        const updated = { ...ownRow, map };
+        persistence.updateManyAndReturn.mockResolvedValue([updated]);
+
+        expect(await capture(() => service.update(ownScope, { map }))).toEqual({
+          ok: true,
+          value: updated,
+        });
+        expect(persistence.updateManyAndReturn).toHaveBeenCalledTimes(1);
+        expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
+          where: ownScope,
+          data: { map: map === null ? Prisma.JsonNull : map },
+        });
+        expect(persistence.findFirst).not.toHaveBeenCalled();
+        expect(persistence.findMany).not.toHaveBeenCalled();
+      },
+    );
 
     it('deletes in one owner-scoped mutation without a prior read', async () => {
       persistence.deleteMany.mockResolvedValue({ count: 1 });
@@ -174,6 +196,72 @@ describe('WarehousesService owner scope', () => {
       ok: true,
       value: [],
     });
+  });
+
+  it.each(warehouseMapCases)(
+    'creates a warehouse with map as %s',
+    async (_case, map) => {
+      const row = { ...first, map };
+      persistence.create.mockResolvedValue(row);
+
+      expect(
+        await capture(() => service.create(ownerA, { ...body, map })),
+      ).toEqual({
+        ok: true,
+        value: row,
+      });
+      expect(persistence.create).toHaveBeenCalledWith({
+        data: {
+          ...body,
+          ownerUuid: ownerA,
+          map: map === null ? Prisma.JsonNull : map,
+        },
+      });
+    },
+  );
+
+  it('updates name and map together in one scoped mutation', async () => {
+    const patch = { name: 'Новое имя', map: { layers: [] } };
+    const row = { ...first, ...patch };
+    persistence.updateManyAndReturn.mockResolvedValue([row]);
+
+    expect(await capture(() => service.update(scope, patch))).toEqual({
+      ok: true,
+      value: row,
+    });
+    expect(persistence.updateManyAndReturn).toHaveBeenCalledTimes(1);
+    expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
+      where: scope,
+      data: patch,
+    });
+    expect(persistence.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('does not send map to persistence when only name is supplied', async () => {
+    const row = { ...first, name: 'Новое имя', map: ['unchanged', null] };
+    persistence.updateManyAndReturn.mockResolvedValue([row]);
+
+    expect(
+      await capture(() => service.update(scope, { name: row.name })),
+    ).toEqual({
+      ok: true,
+      value: row,
+    });
+    expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
+      where: scope,
+      data: { name: row.name },
+    });
+  });
+
+  it('returns 404 for a map-only update outside the owner scope', async () => {
+    persistence.updateManyAndReturn.mockResolvedValue([]);
+
+    await expectWarehouseNotFound(() => service.update(scope, { map: null }));
+    expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
+      where: scope,
+      data: { map: Prisma.JsonNull },
+    });
+    expect(persistence.findFirst).not.toHaveBeenCalled();
   });
 
   it('allows the same name on two creates without a uniqueness precheck', async () => {
@@ -205,10 +293,10 @@ describe('WarehousesService owner scope', () => {
     expect(persistence.findFirst).toHaveBeenCalledWith({ where: scope });
   });
 
-  it('maps an empty rename result to 404 without another lookup', async () => {
+  it('maps an empty update result to 404 without another lookup', async () => {
     persistence.updateManyAndReturn.mockResolvedValue([]);
 
-    await expectWarehouseNotFound(() => service.rename(scope, body));
+    await expectWarehouseNotFound(() => service.update(scope, body));
     expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
       where: scope,
       data: body,
@@ -224,7 +312,7 @@ describe('WarehousesService owner scope', () => {
     expect(persistence.findFirst).not.toHaveBeenCalled();
   });
 
-  it.each(['rename', 'remove'] as const)(
+  it.each(['update', 'remove'] as const)(
     'maps P2025 from a concurrent deletion during %s to 404',
     async (operation) => {
       const error = prismaError('P2025');
@@ -232,11 +320,11 @@ describe('WarehousesService owner scope', () => {
       persistence.deleteMany.mockRejectedValue(error);
 
       await expectWarehouseNotFound(() =>
-        operation === 'rename'
-          ? service.rename(scope, body)
+        operation === 'update'
+          ? service.update(scope, body)
           : service.remove(scope),
       );
-      if (operation === 'rename') {
+      if (operation === 'update') {
         expect(persistence.updateManyAndReturn).toHaveBeenCalledWith({
           where: scope,
           data: body,
@@ -250,7 +338,7 @@ describe('WarehousesService owner scope', () => {
     },
   );
 
-  it.each(['create', 'list', 'get', 'rename', 'remove'] as const)(
+  it.each(['create', 'list', 'get', 'update', 'remove'] as const)(
     'does not disguise an unavailable database as not found during %s',
     async (operation) => {
       const error = new Error('Database connection lost');
@@ -263,7 +351,7 @@ describe('WarehousesService owner scope', () => {
         create: () => service.create(ownerA, body),
         list: () => service.list(ownerA),
         get: () => service.get(scope),
-        rename: () => service.rename(scope, body),
+        update: () => service.update(scope, body),
         remove: () => service.remove(scope),
       };
 
@@ -273,7 +361,7 @@ describe('WarehousesService owner scope', () => {
     },
   );
 
-  it.each(['rename', 'remove'] as const)(
+  it.each(['update', 'remove'] as const)(
     'does not map another Prisma error to 404 during %s',
     async (operation) => {
       const error = prismaError('P2003');
@@ -281,8 +369,8 @@ describe('WarehousesService owner scope', () => {
       persistence.deleteMany.mockRejectedValue(error);
 
       const result = await capture<unknown>(() =>
-        operation === 'rename'
-          ? service.rename(scope, body)
+        operation === 'update'
+          ? service.update(scope, body)
           : service.remove(scope),
       );
       expect(result.ok).toBe(false);

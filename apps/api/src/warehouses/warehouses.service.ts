@@ -1,8 +1,14 @@
-import type { WarehouseBody } from './warehouse-validation';
+import type { Prisma } from '../generated/prisma/client';
+import type {
+  WarehouseBody,
+  WarehouseMap,
+  WarehousePatchBody,
+} from './warehouse-validation';
 
 export interface WarehouseRecord {
   uuid: string;
   name: string;
+  map: WarehouseMap;
   ownerUuid: string;
   createdAt: Date;
   updatedAt: Date;
@@ -13,10 +19,14 @@ export interface WarehouseOwnerScope {
   ownerUuid: string;
 }
 
+type MapWrite = {
+  map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
+};
+
 // The future Prisma delegate or a unit-test double supplies this contract.
 export interface WarehousePersistence {
   create(args: {
-    data: WarehouseBody & { ownerUuid: string };
+    data: Omit<WarehouseBody, 'map'> & MapWrite & { ownerUuid: string };
   }): Promise<WarehouseRecord>;
   findMany(args: {
     where: { ownerUuid: string };
@@ -27,7 +37,7 @@ export interface WarehousePersistence {
   }): Promise<WarehouseRecord | null>;
   updateManyAndReturn(args: {
     where: WarehouseOwnerScope;
-    data: WarehouseBody;
+    data: Omit<WarehousePatchBody, 'map'> & MapWrite;
   }): Promise<WarehouseRecord[]>;
   deleteMany(args: { where: WarehouseOwnerScope }): Promise<{ count: number }>;
 }
@@ -58,14 +68,14 @@ export class WarehousesService {
     );
   }
 
-  rename(
+  update(
     scope: WarehouseOwnerScope,
-    body: WarehouseBody,
+    body: WarehousePatchBody,
   ): Promise<WarehouseRecord> {
     void scope;
     void body;
     return Promise.reject(
-      new Error('WarehousesService.rename is not implemented'),
+      new Error('WarehousesService.update is not implemented'),
     );
   }
 
