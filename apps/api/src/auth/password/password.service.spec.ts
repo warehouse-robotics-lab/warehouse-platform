@@ -10,12 +10,29 @@ const currentParameters = {
   parallelism: 1,
 };
 
-const outdatedParameters = {
-  type: argon2.argon2id,
-  memoryCost: 16,
-  timeCost: 1,
-  parallelism: 1,
-};
+const outdatedParameterCases = [
+  {
+    parameter: 'memoryCost',
+    options: {
+      ...currentParameters,
+      memoryCost: 16,
+    },
+  },
+  {
+    parameter: 'timeCost',
+    options: {
+      ...currentParameters,
+      timeCost: 1,
+    },
+  },
+  {
+    parameter: 'parallelism',
+    options: {
+      ...currentParameters,
+      parallelism: 2,
+    },
+  },
+];
 
 function createConfigService(): ConfigService {
   return {
@@ -100,57 +117,87 @@ describe('PasswordService', () => {
     });
   });
 
-  it('returns a replacement hash only after verifying an outdated hash', async () => {
-    const password = 'Ab1!defg';
-    const outdatedHash = await argon2.hash(password, outdatedParameters);
+  it('hashes decomposed Unicode as-is without normalizing it to NFC', async () => {
+    const decomposedPassword = 'Ab1!cafe\u0301';
+    const normalizedPassword = decomposedPassword.normalize('NFC');
 
-    const result = await service.verify(password, outdatedHash);
+    const hash = await service.hash(decomposedPassword);
 
-    expect(result.verified).toBe(true);
-    expect(result.replacementHash).toEqual(expect.any(String));
-    await expect(
-      argon2.verify(result.replacementHash!, password),
-    ).resolves.toBe(true);
-    expect(argon2.needsRehash(result.replacementHash!, currentParameters)).toBe(
-      false,
-    );
+    await expect(argon2.verify(hash, decomposedPassword)).resolves.toBe(true);
+    await expect(argon2.verify(hash, normalizedPassword)).resolves.toBe(false);
   });
 
+  it.each(outdatedParameterCases)(
+    'returns a replacement hash when only $parameter is outdated',
+    async ({ options }) => {
+      const password = 'Ab1!defg';
+      const outdatedHash = await argon2.hash(password, options);
+      const hash = jest.spyOn(argon2, 'hash');
+
+      const result = await service.verify(password, outdatedHash);
+
+      expect(result.verified).toBe(true);
+      expect(result.replacementHash).toEqual(expect.any(String));
+      expect(hash).toHaveBeenCalledTimes(1);
+      await expect(
+        argon2.verify(result.replacementHash!, password),
+      ).resolves.toBe(true);
+      expect(
+        argon2.needsRehash(result.replacementHash!, currentParameters),
+      ).toBe(false);
+    },
+  );
+
   it('does not return a replacement hash when an outdated hash rejects the password', async () => {
-    const outdatedHash = await argon2.hash('Ab1!defg', outdatedParameters);
+    const outdatedHash = await argon2.hash(
+      'Ab1!defg',
+      outdatedParameterCases[0].options,
+    );
+    const hash = jest.spyOn(argon2, 'hash');
 
     const result = await service.verify('Wrong1!pass', outdatedHash);
 
     expect(result.verified).toBe(false);
     expect(result).not.toHaveProperty('replacementHash');
+    expect(hash).not.toHaveBeenCalled();
   });
 
   it('does not replace a hash that already uses the current parameters', async () => {
     const hash = await service.hash('Ab1!defg');
+    const hashAgain = jest.spyOn(argon2, 'hash');
 
     const result = await service.verify('Ab1!defg', hash);
 
     expect(result.verified).toBe(true);
     expect(result).not.toHaveProperty('replacementHash');
+    expect(hashAgain).not.toHaveBeenCalled();
   });
 
-  it('runs the dummy check with current parameters and always rejects', async () => {
-    const verify = jest.spyOn(argon2, 'verify').mockResolvedValue(true);
-    const password = 'Ab1!defg';
+  it.each([true, false])(
+    'always rejects the dummy check when argon2.verify returns %s',
+    async (verificationResult) => {
+      const verify = jest
+        .spyOn(argon2, 'verify')
+        .mockResolvedValue(verificationResult);
+      const password = 'Ab1!defg';
 
-    await expect(service.verifyDummyPassword(password)).resolves.toBe(false);
+      await expect(service.verifyDummyPassword(password)).resolves.toBe(false);
 
-    expect(verify).toHaveBeenCalledTimes(1);
-    const [dummyHash, checkedPassword] = verify.mock.calls[0];
-    expect(checkedPassword).toBe(password);
-    expect(argon2.needsRehash(dummyHash, currentParameters)).toBe(false);
-  });
+      expect(verify).toHaveBeenCalledTimes(1);
+      const [dummyHash, checkedPassword] = verify.mock.calls[0];
+      expect(dummyHash).toMatch(/^\$argon2id\$/);
+      expect(checkedPassword).toBe(password);
+      expect(argon2.needsRehash(dummyHash, currentParameters)).toBe(false);
+    },
+  );
 
-  it('creates one dummy hash during initialization and reuses it', async () => {
+  it('creates one Argon2id dummy hash on init and reuses it for two checks', async () => {
     const hash = jest.spyOn(argon2, 'hash');
-    const verify = jest.spyOn(argon2, 'verify').mockResolvedValue(true);
+    const verify = jest.spyOn(argon2, 'verify').mockResolvedValue(false);
     const initializedService = new PasswordService(createConfigService());
     await initializedService.onModuleInit();
+
+    expect(hash).toHaveBeenCalledTimes(1);
 
     await expect(
       initializedService.verifyDummyPassword('first password'),
@@ -161,6 +208,9 @@ describe('PasswordService', () => {
 
     expect(hash).toHaveBeenCalledTimes(1);
     expect(verify).toHaveBeenCalledTimes(2);
-    expect(verify.mock.calls[0][0]).toBe(verify.mock.calls[1][0]);
+    const [dummyHash] = verify.mock.calls[0];
+    expect(dummyHash).toMatch(/^\$argon2id\$/);
+    expect(argon2.needsRehash(dummyHash, currentParameters)).toBe(false);
+    expect(verify.mock.calls[1][0]).toBe(dummyHash);
   });
 });

@@ -41,14 +41,34 @@ describe('validateEnvironment', () => {
   });
 
   it.each([
-    'PASSWORD_ARGON2_MEMORY_KIB',
-    'PASSWORD_ARGON2_TIME_COST',
-    'PASSWORD_ARGON2_PARALLELISM',
-  ])('accepts the minimum positive integer for %s', (key) => {
+    ['PASSWORD_ARGON2_TIME_COST', '1'],
+    ['PASSWORD_ARGON2_PARALLELISM', '1'],
+  ])('accepts the minimum positive integer for %s', (key, value) => {
     expect(
-      validateEnvironment({ DATABASE_URL: databaseUrl, [key]: '1' }),
+      validateEnvironment({ DATABASE_URL: databaseUrl, [key]: value }),
     ).toEqual(expect.objectContaining({ [key]: 1 }));
   });
+
+  it.each([
+    ['8', '1'],
+    ['16', '2'],
+  ])(
+    'accepts memoryCost=%s KiB at the 8 × parallelism boundary (parallelism=%s)',
+    (memoryCost, parallelism) => {
+      expect(
+        validateEnvironment({
+          DATABASE_URL: databaseUrl,
+          PASSWORD_ARGON2_MEMORY_KIB: memoryCost,
+          PASSWORD_ARGON2_PARALLELISM: parallelism,
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          PASSWORD_ARGON2_MEMORY_KIB: Number(memoryCost),
+          PASSWORD_ARGON2_PARALLELISM: Number(parallelism),
+        }),
+      );
+    },
+  );
 
   it.each([
     ['PASSWORD_ARGON2_MEMORY_KIB', '0'],
@@ -71,6 +91,22 @@ describe('validateEnvironment', () => {
       validateEnvironment({ DATABASE_URL: databaseUrl, [key]: value }),
     ).toThrow();
   });
+
+  it.each([
+    ['7', '1'],
+    ['15', '2'],
+  ])(
+    'rejects memoryCost=%s KiB below the 8 × parallelism boundary (parallelism=%s)',
+    (memoryCost, parallelism) => {
+      expect(() =>
+        validateEnvironment({
+          DATABASE_URL: databaseUrl,
+          PASSWORD_ARGON2_MEMORY_KIB: memoryCost,
+          PASSWORD_ARGON2_PARALLELISM: parallelism,
+        }),
+      ).toThrow();
+    },
+  );
 
   it('coerces a valid PORT value to a number', () => {
     expect(
