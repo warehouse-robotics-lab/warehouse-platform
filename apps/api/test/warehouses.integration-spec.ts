@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from '../src/app.module';
+import { Prisma } from '../src/generated/prisma/client';
 import { getDatabaseSchema } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -171,6 +172,73 @@ describe('Warehouse persistence integration', () => {
 
       const stored = await warehouses.findUnique({ where: { uuid: row.uuid } });
       expect(stored?.name).toBe('Основной\tсклад');
+    });
+
+    function insertNameDirectly(uuid: string, name: string): Promise<number> {
+      // Identifiers cannot be query parameters; quote the configured schema.
+      // All row values stay parameterized and bypass Prisma model validation.
+      const table = Prisma.raw(`"${schema.replaceAll('"', '""')}"."Warehouse"`);
+      return prisma.$executeRaw`
+        INSERT INTO ${table} (uuid, name, "ownerUuid", "createdAt", "updatedAt")
+        VALUES (${uuid}, ${name}, ${ownerA}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `;
+    }
+
+    it('accepts 100 emoji code points in a direct SQL insert', async () => {
+      const uuid = randomUUID();
+      const name = '😀'.repeat(100);
+
+      await expect(insertNameDirectly(uuid, name)).resolves.toBe(1);
+      const stored = await warehouses.findUnique({ where: { uuid } });
+      expect(stored?.name).toBe(name);
+    });
+
+    it.each([
+      ['an empty name', ''],
+      ['101 emoji code points', '😀'.repeat(101)],
+    ])('rejects %s with a database CHECK constraint', async (_case, name) => {
+      const uuid = randomUUID();
+
+      await expect(insertNameDirectly(uuid, name)).rejects.toThrow(
+        /check constraint/i,
+      );
+      await expect(
+        warehouses.findUnique({ where: { uuid } }),
+      ).resolves.toBeNull();
+    });
+
+    it('has a valid composite B-tree index for the warehouse list', async () => {
+      const indexes = await prisma.$queryRaw<
+        Array<{ columns: string[]; descending: boolean[] }>
+      >`
+        SELECT
+          ARRAY(
+            SELECT a.attname::text
+            FROM unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, position)
+            JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
+            ORDER BY k.position
+          ) AS columns,
+          ARRAY(
+            SELECT (o.value & 1) = 1
+            FROM unnest(i.indoption::smallint[]) WITH ORDINALITY AS o(value, position)
+            ORDER BY o.position
+          ) AS descending
+        FROM pg_index i
+        JOIN pg_class t ON t.oid = i.indrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        JOIN pg_class ix ON ix.oid = i.indexrelid
+        JOIN pg_am am ON am.oid = ix.relam
+        WHERE n.nspname = ${schema}
+          AND t.relname = 'Warehouse'
+          AND am.amname = 'btree'
+          AND i.indisvalid AND i.indisready AND NOT i.indisunique
+          AND i.indpred IS NULL AND i.indexprs IS NULL
+      `;
+
+      expect(indexes).toContainEqual({
+        columns: ['ownerUuid', 'createdAt', 'uuid'],
+        descending: [false, true, true],
+      });
     });
 
     it('allows two warehouses with the same name for one owner', async () => {
