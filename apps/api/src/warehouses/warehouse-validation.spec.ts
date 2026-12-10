@@ -1,5 +1,10 @@
 import { HttpException } from '@nestjs/common';
-import { parseWarehouseBody, parseWarehouseUuid } from './warehouse-validation';
+import { warehouseMapCases } from '../../test/fixtures/warehouse-map';
+import {
+  parseWarehouseBody,
+  parseWarehousePatchBody,
+  parseWarehouseUuid,
+} from './warehouse-validation';
 
 function capture<T>(
   action: () => T,
@@ -40,6 +45,17 @@ const invalidRequest = {
 };
 
 describe('parseWarehouseBody', () => {
+  it.each(warehouseMapCases)('accepts map as %s on create', (_label, map) => {
+    expect(capture(() => parseWarehouseBody({ name: 'Склад', map }))).toEqual({
+      ok: true,
+      value: { name: 'Склад', map },
+    });
+  });
+
+  it('still requires a name on create when map is supplied', () => {
+    expectBadRequest(() => parseWarehouseBody({ map: {} }), required);
+  });
+
   it.each([
     ['a one-code-point name', 'Я', 'Я'],
     ['an ordinary name', 'Основной склад', 'Основной склад'],
@@ -150,6 +166,80 @@ describe('parseWarehouseBody', () => {
     ['as the entire name', '\u0000'],
   ])('returns INVALID_REQUEST for U+0000 %s', (_label, name) => {
     expectBadRequest(() => parseWarehouseBody({ name }), invalidRequest);
+  });
+});
+
+describe('parseWarehousePatchBody', () => {
+  it.each(warehouseMapCases)(
+    'accepts map-only PATCH with %s',
+    (_label, map) => {
+      expect(capture(() => parseWarehousePatchBody({ map }))).toEqual({
+        ok: true,
+        value: { map },
+      });
+    },
+  );
+
+  it('normalizes a name-only PATCH without adding map', () => {
+    expect(
+      capture(() => parseWarehousePatchBody({ name: ' Склад\n' })),
+    ).toEqual({
+      ok: true,
+      value: { name: 'Склад' },
+    });
+  });
+
+  it('accepts both fields without normalizing strings inside map', () => {
+    const map = { name: '  preview\u0000  ' };
+    expect(
+      capture(() => parseWarehousePatchBody({ name: ' Склад\n', map })),
+    ).toEqual({ ok: true, value: { name: 'Склад', map } });
+  });
+
+  it.each([
+    ['missing body', undefined],
+    ['empty object', {}],
+    ['null body', null],
+    ['array body', []],
+    ['scalar body', false],
+    ['ownerUuid', { map: {}, ownerUuid: 'another-owner' }],
+    ['unknown field', { map: null, extra: true }],
+    ['non-string name', { name: 123, map: {} }],
+    ['NUL in name', { name: 'Склад\u0000', map: {} }],
+  ])('returns INVALID_REQUEST for %s', (_label, input) => {
+    expectBadRequest(() => parseWarehousePatchBody(input), invalidRequest);
+  });
+
+  it.each(['', ' \t\n'])(
+    'rejects explicit empty name %j even with map',
+    (name) => {
+      expectBadRequest(
+        () => parseWarehousePatchBody({ name, map: {} }),
+        required,
+      );
+    },
+  );
+
+  it('rejects a name longer than 100 code points even with map', () => {
+    expectBadRequest(
+      () => parseWarehousePatchBody({ name: '😀'.repeat(101), map: null }),
+      tooLong,
+    );
+  });
+});
+
+describe.each([
+  ['create', parseWarehouseBody],
+  ['PATCH', parseWarehousePatchBody],
+] as const)('JSON compatibility of map on %s', (_label, parse) => {
+  it.each([
+    ['undefined', undefined],
+    ['NaN', Number.NaN],
+    ['positive infinity', Number.POSITIVE_INFINITY],
+    ['negative infinity', Number.NEGATIVE_INFINITY],
+    ['nested undefined', { nested: undefined }],
+  ])('rejects non-JSON map: %s', (_case, map) => {
+    expectBadRequest(() => parse({ name: 'Склад', map }), invalidRequest);
   });
 });
 

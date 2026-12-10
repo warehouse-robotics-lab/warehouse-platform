@@ -6,12 +6,14 @@ import { AppModule } from '../src/app.module';
 import { Prisma } from '../src/generated/prisma/client';
 import { getDatabaseSchema } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { warehouseMapCases } from './fixtures/warehouse-map';
 
 // Test-only contract for the future generated delegate. The table assertion
 // below runs before accessing it; no Warehouse implementation is added here.
 interface WarehouseRow {
   uuid: string;
   name: string;
+  map: Prisma.JsonValue;
   ownerUuid: string;
   createdAt: Date;
   updatedAt: Date;
@@ -20,7 +22,9 @@ interface WarehouseRow {
 interface WarehouseDelegate {
   create(args: {
     data: Pick<WarehouseRow, 'name' | 'ownerUuid'> &
-      Partial<Pick<WarehouseRow, 'uuid' | 'createdAt' | 'updatedAt'>>;
+      Partial<Pick<WarehouseRow, 'uuid' | 'createdAt' | 'updatedAt'>> & {
+        map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
+      };
   }): Promise<WarehouseRow>;
   findUnique(args: { where: { uuid: string } }): Promise<WarehouseRow | null>;
   findMany(args: {
@@ -29,7 +33,10 @@ interface WarehouseDelegate {
   }): Promise<WarehouseRow[]>;
   update(args: {
     where: { uuid: string };
-    data: { name: string };
+    data: {
+      name?: string;
+      map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
+    };
   }): Promise<WarehouseRow>;
   deleteMany(args: {
     where: { ownerUuid: { in: string[] } };
@@ -135,6 +142,7 @@ describe('Warehouse persistence integration', () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
       );
       expect(row.ownerUuid).toBe(ownerA);
+      expect(row.map).toEqual({});
       for (const timestamp of [row.createdAt, row.updatedAt]) {
         expect(timestamp).toBeInstanceOf(Date);
         // PostgreSQL and the Node process may have slightly different clocks.
@@ -152,6 +160,7 @@ describe('Warehouse persistence integration', () => {
           ownerUuid: ownerA,
           createdAt: oldTime,
           updatedAt: oldTime,
+          map: { layers: ['unchanged'] },
         },
       });
 
@@ -161,6 +170,7 @@ describe('Warehouse persistence integration', () => {
       });
 
       expect(renamed.name).toBe('После переименования');
+      expect(renamed.map).toEqual({ layers: ['unchanged'] });
       expect(renamed.createdAt).toEqual(oldTime);
       expect(renamed.updatedAt.getTime()).toBeGreaterThan(oldTime.getTime());
     });
@@ -183,6 +193,81 @@ describe('Warehouse persistence integration', () => {
         VALUES (${uuid}, ${name}, ${ownerA}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `;
     }
+
+    it('stores map in a non-nullable PostgreSQL json column', async () => {
+      const columns = await prisma.$queryRaw<
+        Array<{ data_type: string; is_nullable: string }>
+      >`
+        SELECT data_type, is_nullable
+        FROM information_schema.columns
+        WHERE table_schema = ${schema}
+          AND table_name = 'Warehouse'
+          AND column_name = 'map'
+      `;
+      expect(columns).toEqual([{ data_type: 'json', is_nullable: 'NO' }]);
+    });
+
+    it('defaults map to an empty object for a direct SQL insert', async () => {
+      const uuid = randomUUID();
+      await insertNameDirectly(uuid, 'Склад без карты');
+
+      const stored = await warehouses.findUnique({ where: { uuid } });
+      expect(stored?.map).toEqual({});
+    });
+
+    it.each(warehouseMapCases)(
+      'persists map as %s without changing its value',
+      async (_case, map) => {
+        const row = await warehouses.create({
+          data: {
+            name: 'Склад',
+            ownerUuid: ownerA,
+            map: map === null ? Prisma.JsonNull : map,
+          },
+        });
+        const stored = await warehouses.findUnique({
+          where: { uuid: row.uuid },
+        });
+        expect(row.map).toEqual(map);
+        expect(stored?.map).toEqual(map);
+
+        const table = Prisma.raw(
+          `"${schema.replaceAll('"', '""')}"."Warehouse"`,
+        );
+        const values = await prisma.$queryRaw<Array<{ sql_null: boolean }>>`
+        SELECT map IS NULL AS sql_null FROM ${table} WHERE uuid = ${row.uuid}
+      `;
+        expect(values).toEqual([{ sql_null: false }]);
+      },
+    );
+
+    it.each(warehouseMapCases)(
+      'replaces only map with %s and updates timestamps',
+      async (_case, map) => {
+        const oldTime = new Date('2026-01-01T00:00:00.000Z');
+        const row = await warehouses.create({
+          data: {
+            name: 'Прежнее имя',
+            ownerUuid: ownerA,
+            map: { old: 'must disappear' },
+            createdAt: oldTime,
+            updatedAt: oldTime,
+          },
+        });
+        const updated = await warehouses.update({
+          where: { uuid: row.uuid },
+          data: { map: map === null ? Prisma.JsonNull : map },
+        });
+
+        expect(updated.map).toEqual(map);
+        expect(updated.name).toBe('Прежнее имя');
+        expect(updated.createdAt).toEqual(oldTime);
+        expect(updated.updatedAt.getTime()).toBeGreaterThan(oldTime.getTime());
+        expect(
+          await warehouses.findUnique({ where: { uuid: row.uuid } }),
+        ).toEqual(updated);
+      },
+    );
 
     it('accepts 100 emoji code points in a direct SQL insert', async () => {
       const uuid = randomUUID();
@@ -260,7 +345,11 @@ describe('Warehouse persistence integration', () => {
 
     it('preserves the warehouse after reconnecting with a new Prisma client', async () => {
       const row = await warehouses.create({
-        data: { name: 'Сохранённый склад', ownerUuid: ownerA },
+        data: {
+          name: 'Сохранённый склад',
+          ownerUuid: ownerA,
+          map: { layers: [1, null, 'preview'] },
+        },
       });
       await prisma.$disconnect();
       const reconnected = new PrismaService(config);
