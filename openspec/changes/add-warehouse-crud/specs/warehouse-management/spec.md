@@ -10,7 +10,8 @@
 ### Requirement: Примеры HTTP-контракта
 
 API SHALL поддерживать следующие примеры HTTP-контракта. Во всех ошибках тело
-MUST соответствовать единому формату из согласованного auth-контракта.
+MUST соответствовать единому формату из согласованного auth-контракта и
+[общему справочнику ошибок](../../../../../docs/api/error-codes.md).
 Каждый ответ распознанного маршрута складов, включая ошибку и `204`, MUST
 содержать заголовок `Cache-Control: no-store`.
 
@@ -36,7 +37,7 @@ MUST соответствовать единому формату из согл�
 | Неверный UUID | `GET /warehouses/abc` | `400` и `{"code":"INVALID_REQUEST","message":"Некорректный запрос"}` |
 | Отсутствующий или чужой склад | `GET /warehouses/7d7cc15c-4260-4dcb-94c5-58aa5b364ed6` для отсутствующего либо чужого склада | `404` и `{"code":"WAREHOUSE_NOT_FOUND","message":"Склад не найден"}` |
 | Нет сессии | `GET /warehouses` без сессии | `401` и `{"code":"UNAUTHENTICATED","message":"Требуется вход"}` |
-| Недоверенный источник | `PATCH /warehouses/:uuid` с недоверенным `Origin`, без сессии и с `{"name":123}` | `403` и `{"code":"CSRF_REJECTED","message":"Недоверенный источник запроса"}` |
+| Недоверенный источник | `PATCH /warehouses/:uuid` с недоверенным `Origin`, без сессии и с `{"name":123}` | `403` и `{"code":"CSRF_REJECTED","message":"Источник запроса недопустим"}` |
 | Сессию временно невозможно проверить | `GET /warehouses` с предъявленной сессией при недоступном Redis | `503` и `{"code":"SERVICE_UNAVAILABLE","message":"Сервис временно недоступен. Повторите позже."}` |
 
 ### Requirement: Представление склада
@@ -193,6 +194,14 @@ auth-контракта до проверки источника и сессии
 - **WHEN** клиент отправляет `POST /unknown` с недоверенным `Origin`
 - **THEN** API возвращает `404 ROUTE_NOT_FOUND`, а не `403 CSRF_REJECTED`
 
+#### Scenario: Неподдерживаемый метод не проверяет источник и сессию
+
+- **WHEN** клиент без сессии отправляет `PUT /warehouses/:uuid` с недоверенным
+  `Origin`
+- **THEN** API возвращает `405 METHOD_NOT_ALLOWED` с сообщением из общего
+  справочника и заголовком `Allow` с поддерживаемыми методами этого маршрута
+- **AND** проверка источника и сессии не выполняется
+
 ### Requirement: Порядок проверки источника изменяющего запроса
 
 Для распознанного `POST`, `PATCH` или `DELETE` система MUST проверить `Origin`
@@ -219,7 +228,9 @@ auth-контракта до проверки источника и сессии
 CORS-политику, что auth-контракт. Каждый ответ на фактический запрос с
 доверенным `Origin` MUST содержать точный
 `Access-Control-Allow-Origin: <Origin>` и
-`Access-Control-Allow-Credentials: true`. `OPTIONS` к известному маршруту
+`Access-Control-Allow-Credentials: true` и
+`Access-Control-Expose-Headers: Retry-After`, в том числе в ответах с ошибками.
+`OPTIONS` к известному маршруту
 складов MUST обработаться до cookie, сессии, UUID, тела и owner scope.
 
 #### Scenario: Фактический запрос с доверенного источника получает CORS-заголовки
@@ -228,7 +239,8 @@ CORS-политику, что auth-контракт. Каждый ответ н�
   складов
 - **THEN** ответ независимо от статуса содержит
   `Access-Control-Allow-Origin` с этим источником и
-  `Access-Control-Allow-Credentials: true`
+  `Access-Control-Allow-Credentials: true` и
+  `Access-Control-Expose-Headers: Retry-After`
 
 #### Scenario: Доверенный preflight склада
 
