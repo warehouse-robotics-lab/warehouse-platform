@@ -31,13 +31,13 @@ type WarehouseMap = {
   gridHeight: number;
   obstacles: Cell[];
   stations: MapEntity[];
-  robot: MapEntity;
+  robots: MapEntity[];
 };
 
 type CanvasInput = {
   map?: WarehouseMap;
-  selection?: Cell | null;
-  onSelect?: (cell: Cell) => void;
+  selection?: Cell[];
+  onSelect?: (cells: Cell[]) => void;
   gridWidth?: number;
   gridHeight?: number;
 };
@@ -87,7 +87,7 @@ afterEach(() => {
 });
 
 function mapOf(
-  input: Partial<WarehouseMap> & Pick<WarehouseMap, "robot">,
+  input: Partial<WarehouseMap> & Pick<WarehouseMap, "robots">,
 ): WarehouseMap {
   return {
     gridWidth: GRID,
@@ -104,7 +104,7 @@ const objectMap = mapOf({
     { id: "station-a", x: 4, y: 1 },
     { id: "station-b", x: 4, y: 3 },
   ],
-  robot: { id: "robot-1", x: 0, y: 1 },
+  robots: [{ id: "robot-1", x: 0, y: 1 }],
 });
 
 function renderCanvas(input: CanvasInput = {}) {
@@ -358,10 +358,28 @@ describe("WarehouseCanvas", () => {
 
     expect(axisTexts(container, "horizontal")).toEqual(numbersThrough(10));
     expect(axisTexts(container, "vertical")).toEqual(numbersThrough(8));
-    expect(stageSize(container)).toEqual({
-      width: 10 * CELL_SIZE_PX,
-      height: 8 * CELL_SIZE_PX,
+    const width = 10 * CELL_SIZE_PX;
+    const height = 8 * CELL_SIZE_PX;
+    expect(stageSize(container)).toEqual({ width, height });
+
+    const lines = Array.from(container.querySelectorAll("[data-konva='Line']"));
+    const points = lines.map((line) => {
+      const props: unknown = JSON.parse(
+        line.getAttribute("data-props") ?? "{}",
+      );
+      return isRecord(props) ? props.points : undefined;
     });
+    const columns = Array.from({ length: 11 }, (_, index) => {
+      const x = index * CELL_SIZE_PX;
+      return [x, 0, x, height];
+    });
+    const rows = Array.from({ length: 9 }, (_, index) => {
+      const y = index * CELL_SIZE_PX;
+      return [0, y, width, y];
+    });
+
+    expect(points).toHaveLength(columns.length + rows.length);
+    expect(points).toEqual(expect.arrayContaining([...columns, ...rows]));
     expect(markers(container)).toEqual([]);
   });
 
@@ -394,40 +412,39 @@ describe("WarehouseCanvas", () => {
   });
 
   it("reports one clicked cell and draws the selection frame only from selection", () => {
-    const onSelect = vi.fn<(cell: Cell) => void>();
-    const { container, rerender } = renderCanvas({ onSelect });
+    const onSelect = vi.fn<(cells: Cell[]) => void>();
+    const { container, rerender } = renderCanvas({ onSelect, selection: [] });
     const cell = { x: 5, y: 5 };
     const stage = stageOf(container);
 
     dispatch(stage, "click", pointer(cell));
-    dispatch(stage, "mouseleave");
 
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(cell);
+    expect(onSelect).toHaveBeenCalledWith([cell]);
     expect(markers(container)).toEqual([]);
 
-    rerender({ onSelect, selection: cell });
+    rerender({ onSelect, selection: [cell] });
 
     expect(markersAt(container, cell).length).toBeGreaterThan(0);
   });
 
   it("reports the robot cell and does not include the robot id", () => {
-    const onSelect = vi.fn<(cell: Cell) => void>();
+    const onSelect = vi.fn<(cells: Cell[]) => void>();
     const { container } = renderCanvas({
       onSelect,
-      map: mapOf({ robot: { id: "robot-1", x: 0, y: 1 } }),
+      map: mapOf({ robots: [{ id: "robot-1", x: 0, y: 1 }] }),
     });
 
     dispatch(stageOf(container), "click", pointer({ x: 0, y: 1 }));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith({ x: 0, y: 1 });
+    expect(onSelect).toHaveBeenCalledWith([{ x: 0, y: 1 }]);
   });
 
   it("ignores a click on an axis label and keeps the selection frame", () => {
-    const onSelect = vi.fn<(cell: Cell) => void>();
+    const onSelect = vi.fn<(cells: Cell[]) => void>();
     const cell = { x: 1, y: 1 };
-    const { container } = renderCanvas({ onSelect, selection: cell });
+    const { container } = renderCanvas({ onSelect, selection: [cell] });
 
     expect(markersAt(container, cell).length).toBeGreaterThan(0);
 
@@ -443,9 +460,9 @@ describe("WarehouseCanvas", () => {
   });
 
   it("ignores a click outside the grid and keeps the selection frame", () => {
-    const onSelect = vi.fn<(cell: Cell) => void>();
+    const onSelect = vi.fn<(cells: Cell[]) => void>();
     const cell = { x: 1, y: 1 };
-    const { container } = renderCanvas({ onSelect, selection: cell });
+    const { container } = renderCanvas({ onSelect, selection: [cell] });
 
     expect(markersAt(container, cell).length).toBeGreaterThan(0);
 
@@ -465,11 +482,11 @@ describe("WarehouseCanvas", () => {
 
   it("draws a selection frame for the given cell and removes it when selection is empty", () => {
     const cell = { x: 5, y: 5 };
-    const { container, rerender } = renderCanvas({ selection: cell });
+    const { container, rerender } = renderCanvas({ selection: [cell] });
 
     expect(markersAt(container, cell).length).toBeGreaterThan(0);
 
-    rerender({});
+    rerender({ selection: [] });
 
     expect(markers(container)).toEqual([]);
   });
@@ -483,11 +500,15 @@ describe("WarehouseCanvas", () => {
     rerender({
       map: {
         ...objectMap,
-        robot: { id: "robot-1", x: 5, y: 5 },
+        robots: [{ id: "robot-1", x: 5, y: 5 }],
       },
     });
 
-    expect(markerSign(container, { x: 5, y: 5 })).toBe(robotSign);
+    const robotMarks = markers(container).filter(
+      (marker) => sign(marker) === robotSign,
+    );
+    expect(robotMarks.map((marker) => marker.cell)).toEqual([{ x: 5, y: 5 }]);
+    expect(markersAt(container, { x: 5, y: 5 })).toHaveLength(1);
     expect(markersAt(container, { x: 0, y: 1 })).toEqual([]);
     expect(markerSign(container, { x: 2, y: 1 })).toBe(obstacleSign);
     expect(markersAt(container, { x: 3, y: 1 })).toEqual([]);
