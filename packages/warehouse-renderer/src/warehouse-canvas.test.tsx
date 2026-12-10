@@ -1,4 +1,4 @@
-import { act, createElement } from "react";
+import { act, createElement, Profiler } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,7 +6,6 @@ import {
   DEFAULT_GRID_SIZE,
   LABEL_ACTIVE_COLOR,
 } from "./consts.js";
-import type { WarehouseCanvasProps } from "./types.js";
 import { WarehouseCanvas } from "./warehouse-canvas.js";
 
 vi.mock("react-konva", () => import("./react-konva-mock.js"));
@@ -115,9 +114,7 @@ function renderCanvas(input: CanvasInput = {}) {
 
   function rerender(next: CanvasInput) {
     act(() => {
-      root.render(
-        createElement(WarehouseCanvas, next as unknown as WarehouseCanvasProps),
-      );
+      root.render(createElement(WarehouseCanvas, next));
     });
   }
 
@@ -341,6 +338,33 @@ function missingMarker(): Drawn {
 }
 
 describe("WarehouseCanvas", () => {
+  it("does not commit another update when the pointer stays in one cell", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    const onRender = vi.fn();
+
+    act(() => {
+      root.render(
+        createElement(
+          Profiler,
+          { id: "canvas", onRender },
+          createElement(WarehouseCanvas),
+        ),
+      );
+    });
+
+    const stage = stageOf(container);
+    dispatch(stage, "mousemove", { x: 65, y: 33 });
+    const commits = onRender.mock.calls.length;
+    dispatch(stage, "mousemove", { x: 70, y: 38 });
+
+    expect(onRender).toHaveBeenCalledTimes(commits);
+    dispatch(stage, "mousemove", { x: 97, y: 33 });
+    expect(onRender).toHaveBeenCalledTimes(commits + 1);
+  });
+
   it("draws axis numbers 1 through 20 and no cell objects without a map", () => {
     const { container } = renderCanvas();
 
