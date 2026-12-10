@@ -2,13 +2,16 @@
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
     "dev": {
-      "cache": false,
-      "persistent": true,
       "dependsOn": [
         "^build"
-      ]
+      ],
+      "cache": false,
+      "persistent": true
     },
     "@warehouse/api#dev": {
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true,
       "env": [
@@ -25,7 +28,11 @@
         "!.next/cache/**"
       ]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": [
+        "^build"
+      ]
+    },
     "typecheck": {
       "dependsOn": [
         "^build"

@@ -13,6 +13,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.8",
+    "@warehouse/contracts": "workspace:*",
     "@warehouse/warehouse-renderer": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
