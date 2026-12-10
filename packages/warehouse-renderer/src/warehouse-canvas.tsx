@@ -1,5 +1,3 @@
-import type { KonvaEventObject } from "konva/lib/Node";
-import { useState } from "react";
 import { Layer, Line, Rect, Stage } from "react-konva";
 import { AxisStrip } from "./components/axis-strip.js";
 import {
@@ -10,46 +8,27 @@ import {
   GRID_LINE_COLOR,
   GRID_LINE_WIDTH,
   LABEL_ACTIVE_COLOR,
+  SELECTION_COLOR,
 } from "./consts.js";
-import type { HoveredCell, WarehouseCanvasProps } from "./types.js";
+import type { WarehouseCanvasProps } from "./types.js";
+import { useCanvasPointer } from "./use-canvas-pointer.js";
+import { MapObjects, CellFrame } from "./components/map-objects.js";
 
 export type { WarehouseCanvasProps } from "./types.js";
 
-export function WarehouseCanvas({
-  gridWidth = DEFAULT_GRID_SIZE,
-  gridHeight = DEFAULT_GRID_SIZE,
-}: WarehouseCanvasProps) {
-  const [hovered, setHovered] = useState<HoveredCell | null>(null);
+export const WarehouseCanvas = ({
+  map,
+  selection = [],
+  onSelect,
+  gridWidth: widthProp = DEFAULT_GRID_SIZE,
+  gridHeight: heightProp = DEFAULT_GRID_SIZE,
+}: WarehouseCanvasProps) => {
+  const gridWidth = map?.gridWidth ?? widthProp;
+  const gridHeight = map?.gridHeight ?? heightProp;
   const width = gridWidth * CELL_SIZE_PX;
   const height = gridHeight * CELL_SIZE_PX;
-
-  function hoverCell(column: number, row: number) {
-    setHovered((current) => {
-      if (current?.column === column && current.row === row) {
-        return current;
-      }
-      return { column, row };
-    });
-  }
-
-  function clearHover() {
-    setHovered(null);
-  }
-
-  function handleStageMouseMove(event: KonvaEventObject<MouseEvent>) {
-    const position = event.target.getStage()?.getPointerPosition();
-    if (!position) {
-      return;
-    }
-    const column = Math.floor(position.x / CELL_SIZE_PX);
-    const row = Math.floor(position.y / CELL_SIZE_PX);
-    if (column < 0 || row < 0 || column >= gridWidth || row >= gridHeight) {
-      clearHover();
-      return;
-    }
-    hoverCell(column, row);
-  }
-
+  const { hovered, clearHover, handleStageMouseMove, handleClick } =
+    useCanvasPointer(gridWidth, gridHeight, onSelect);
   return (
     <div
       onMouseLeave={clearHover}
@@ -76,6 +55,7 @@ export function WarehouseCanvas({
         height={height}
         onMouseLeave={clearHover}
         onMouseMove={handleStageMouseMove}
+        onClick={handleClick}
       >
         <Layer>
           <Rect width={width} height={height} fill={GRID_BACKGROUND_COLOR} />
@@ -95,19 +75,22 @@ export function WarehouseCanvas({
               strokeWidth={GRID_LINE_WIDTH}
             />
           ))}
-          {hovered ? (
-            <Rect
-              x={hovered.column * CELL_SIZE_PX + 0.5}
-              y={hovered.row * CELL_SIZE_PX + 0.5}
-              width={CELL_SIZE_PX - 1}
-              height={CELL_SIZE_PX - 1}
-              stroke={LABEL_ACTIVE_COLOR}
-              strokeWidth={GRID_LINE_WIDTH}
-              listening={false}
+          {map && <MapObjects map={map} />}
+          {selection.map((cell) => (
+            <CellFrame
+              key={`${cell.x}-${cell.y}`}
+              cell={cell}
+              color={SELECTION_COLOR}
             />
-          ) : null}
+          ))}
+          {hovered && (
+            <CellFrame
+              cell={{ x: hovered.column, y: hovered.row }}
+              color={LABEL_ACTIVE_COLOR}
+            />
+          )}
         </Layer>
       </Stage>
     </div>
   );
-}
+};

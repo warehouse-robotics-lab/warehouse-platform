@@ -1,4 +1,19 @@
+export type Cell = { x: number; y: number };
+
+export type MapEntity = Cell & { id: string };
+
+export type WarehouseMap = {
+  gridWidth: number;
+  gridHeight: number;
+  obstacles: Cell[];
+  stations: MapEntity[];
+  robots: MapEntity[];
+};
+
 export type WarehouseCanvasProps = {
+  map?: WarehouseMap;
+  selection?: Cell[];
+  onSelect?: (cells: Cell[]) => void;
   gridWidth?: number;
   gridHeight?: number;
 };
