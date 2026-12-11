@@ -152,6 +152,17 @@ pnpm prisma:migrate:deploy
 `pnpm prisma:generate` или `pnpm build`. `PrismaService` подключается к
 PostgreSQL при старте API и закрывает соединение при завершении приложения.
 
+Прямые команды пакета (`pnpm --filter @warehouse/api <script>` или команды из
+`apps/api`) не собирают workspace-зависимости автоматически. Перед `dev`,
+`build`, `lint`, `typecheck` и `test` соберите `@warehouse/contracts` из корня:
+
+```sh
+pnpm --filter @warehouse/contracts build
+```
+
+Корневые команды Turbo (`pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`,
+`pnpm test`) собирают зависимости автоматически.
+
 ## Запуск
 
 Запустите API в режиме наблюдения из каталога `apps/api`:
@@ -187,9 +198,25 @@ curl http://localhost:3001/health
 }
 ```
 
+## Контракт авторизации
+
+Swagger UI доступен по адресу `http://localhost:3001/docs`, а JSON-документ —
+`http://localhost:3001/docs-json`. Документ описывает согласованный контракт
+`POST /auth/register`, `POST /auth/login`, `POST /auth/logout` и `GET /users/current`.
+Операции помечены как ещё не реализованные; обработчики авторизации и поведение
+сессий в Change 1 не добавляются.
+
+Схемы, типы и правила валидации импортируются из общего workspace-пакета
+`@warehouse/contracts`.
+
+Тест OpenAPI проверяет итоговый документ валидатором спецификации OpenAPI 3.0.
+
 ## Проверки
 
 Запускайте из каталога `apps/api`:
+
+Перед запуском команд ниже соберите `@warehouse/contracts` из корня репозитория,
+как описано в разделе Prisma.
 
 ```sh
 pnpm typecheck
