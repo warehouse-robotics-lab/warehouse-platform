@@ -452,6 +452,27 @@ describe("WarehouseCanvas", () => {
     expect(markersAt(container, cell).length).toBeGreaterThan(0);
   });
 
+  it("draws the selection frame above the hover frame after a click", () => {
+    const cell = { x: 5, y: 5 };
+    const onSelect = vi.fn<(cells: Cell[]) => void>();
+    const { container, rerender } = renderCanvas({ onSelect, selection: [] });
+    const stage = stageOf(container);
+
+    dispatch(stage, "mousemove", pointer(cell));
+    const hoverSign = markerSign(container, cell);
+    dispatch(stage, "click", pointer(cell));
+    expect(onSelect).toHaveBeenCalledWith([cell]);
+
+    rerender({ onSelect, selection: [cell] });
+    const frames = markersAt(container, cell).map(sign);
+    expect(frames).toHaveLength(2);
+    expect(frames[0]).toBe(hoverSign);
+    expect(frames[1]).not.toBe(hoverSign);
+
+    dispatch(stage, "mouseleave");
+    expect(markersAt(container, cell).map(sign)).toEqual([frames[1]]);
+  });
+
   it("reports the robot cell and does not include the robot id", () => {
     const onSelect = vi.fn<(cells: Cell[]) => void>();
     const { container } = renderCanvas({

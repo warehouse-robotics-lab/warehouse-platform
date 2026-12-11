@@ -76,6 +76,12 @@ export const WarehouseCanvas = ({
             />
           ))}
           {map && <MapObjects map={map} />}
+          {hovered && (
+            <CellFrame
+              cell={{ x: hovered.column, y: hovered.row }}
+              color={LABEL_ACTIVE_COLOR}
+            />
+          )}
           {selection.map((cell) => (
             <CellFrame
               key={`${cell.x}-${cell.y}`}
@@ -83,12 +89,6 @@ export const WarehouseCanvas = ({
               color={SELECTION_COLOR}
             />
           ))}
-          {hovered && (
-            <CellFrame
-              cell={{ x: hovered.column, y: hovered.row }}
-              color={LABEL_ACTIVE_COLOR}
-            />
-          )}
         </Layer>
       </Stage>
     </div>
