@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   AXIS_LABEL_FONT_SIZE,
   LABEL_ACTIVE_COLOR,
@@ -5,7 +6,7 @@ import {
 } from "../consts.js";
 import type { AxisLabelProps } from "../types.js";
 
-export function AxisLabel({ active, label }: AxisLabelProps) {
+const AxisLabelComponent = ({ active, label }: AxisLabelProps) => {
   return (
     <span
       style={{
@@ -22,4 +23,6 @@ export function AxisLabel({ active, label }: AxisLabelProps) {
       {label}
     </span>
   );
-}
+};
+
+export const AxisLabel = memo(AxisLabelComponent);
