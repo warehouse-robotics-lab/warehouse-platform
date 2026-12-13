@@ -13,6 +13,10 @@ export function getDatabaseSchema(databaseUrl: string): string | undefined {
 export function getDatabaseLocation(databaseUrl: string): DatabaseLocation {
   const url = new URL(databaseUrl);
 
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    throw new Error('Database URL must use postgres:// or postgresql://.');
+  }
+
   return {
     host: url.hostname.toLowerCase(),
     port: url.port || '5432',
@@ -20,13 +24,16 @@ export function getDatabaseLocation(databaseUrl: string): DatabaseLocation {
   };
 }
 
-export function isSameDatabase(first: string, second: string): boolean {
+export function mayBeSameDatabase(first: string, second: string): boolean {
   const firstLocation = getDatabaseLocation(first);
   const secondLocation = getDatabaseLocation(second);
+  const unambiguousName = /^[A-Za-z0-9_-]+$/;
 
   return (
-    firstLocation.host === secondLocation.host &&
-    firstLocation.port === secondLocation.port &&
+    Buffer.byteLength(firstLocation.database, 'utf8') > 63 ||
+    Buffer.byteLength(secondLocation.database, 'utf8') > 63 ||
+    !unambiguousName.test(firstLocation.database) ||
+    !unambiguousName.test(secondLocation.database) ||
     firstLocation.database === secondLocation.database
   );
 }
