@@ -33,9 +33,9 @@ const initial = {
 };
 
 type CanvasProps = {
-  map: WarehouseMap;
-  selection: Cell[];
-  onSelect: (cells: Cell[]) => void;
+  map?: WarehouseMap;
+  selection?: Cell[];
+  onSelect?: (cells: Cell[]) => void;
 };
 function Canvas({ map, selection, onSelect }: CanvasProps) {
   return (
@@ -44,7 +44,7 @@ function Canvas({ map, selection, onSelect }: CanvasProps) {
       <output data-testid="selection">{JSON.stringify(selection)}</output>
       <button>Ось</button>
       {[source, target, other].map((cell) => (
-        <button key={cell.x} onClick={() => onSelect([cell])}>
+        <button key={cell.x} onClick={() => onSelect?.([cell])}>
           {cell.x},{cell.y}
         </button>
       ))}
@@ -69,7 +69,7 @@ async function open() {
   await screen.findByRole("region", { name: "Тестовый холст" });
 }
 function click(name: string) {
-  fireEvent.click(screen.getByRole("button", { name, exact: true }));
+  fireEvent.click(screen.getByRole("button", { name }));
 }
 function cell({ x, y }: Cell) {
   click(`${x},${y}`);
@@ -115,8 +115,28 @@ it("shows loading and then a read error without writing", async () => {
   render(<Page />);
   expect(screen.getByText("Загрузка карты")).toBeVisible();
   await act(async () => read.reject(new Error("GET")));
-  expect(screen.getByText("Не удалось загрузить карту")).toBeVisible();
+  const mapRegion = screen.getByRole("region", { name: "Карта склада" });
+  const error = screen.getByRole("alert");
+  expect(mapRegion).toBeVisible();
+  expect(error).toHaveTextContent("Не удалось загрузить карту");
+  expect(error).toHaveClass("text-destructive");
+  expect(mapRegion.nextElementSibling).toBe(error);
+  cell(target);
   expect(api.patch).not.toHaveBeenCalled();
+});
+
+it("marks exactly one tool active when switching tools or cancelling", async () => {
+  await open();
+  function expectActive(name: string) {
+    expect(screen.getAllByRole("button", { pressed: true })).toEqual([
+      screen.getByRole("button", { name }),
+    ]);
+  }
+  expectActive("Указатель");
+  click("Станция");
+  expectActive("Станция");
+  click("Отменить");
+  expectActive("Указатель");
 });
 
 it("pointer selects one cell and Delete leaves the selected robot intact", async () => {
