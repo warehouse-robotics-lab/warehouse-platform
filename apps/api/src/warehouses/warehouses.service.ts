@@ -1,18 +1,8 @@
-import type { Prisma } from '../generated/prisma/client';
-import type {
-  WarehouseBody,
-  WarehouseMap,
-  WarehousePatchBody,
-} from './warehouse-validation';
+import { NotFoundException } from '@nestjs/common';
+import { Prisma, type Warehouse } from '../generated/prisma/client';
+import type { WarehouseBody, WarehousePatchBody } from './warehouse-validation';
 
-export interface WarehouseRecord {
-  uuid: string;
-  name: string;
-  map: WarehouseMap;
-  ownerUuid: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+export type WarehouseRecord = Warehouse;
 
 export interface WarehouseOwnerScope {
   uuid: string;
@@ -23,7 +13,7 @@ type MapWrite = {
   map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
 };
 
-// The future Prisma delegate or a unit-test double supplies this contract.
+// The generated Prisma delegate or a unit-test double supplies this contract.
 export interface WarehousePersistence {
   create(args: {
     data: Omit<WarehouseBody, 'map'> & MapWrite & { ownerUuid: string };
@@ -42,47 +32,78 @@ export interface WarehousePersistence {
   deleteMany(args: { where: WarehouseOwnerScope }): Promise<{ count: number }>;
 }
 
-// Not registered in AppModule. Methods deliberately contain no CRUD logic.
+function mapForWrite(body: WarehouseBody | WarehousePatchBody): MapWrite {
+  return Object.hasOwn(body, 'map')
+    ? { map: body.map === null ? Prisma.JsonNull : body.map }
+    : {};
+}
+
+function warehouseNotFound(): NotFoundException {
+  return new NotFoundException({
+    code: 'WAREHOUSE_NOT_FOUND',
+    message: 'Склад не найден',
+  });
+}
+
+function rethrowMutationError(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2025'
+  ) {
+    throw warehouseNotFound();
+  }
+  throw error;
+}
+
+// Registered with Nest only when the protected HTTP module is connected.
 export class WarehousesService {
   constructor(readonly persistence: WarehousePersistence) {}
 
   create(ownerUuid: string, body: WarehouseBody): Promise<WarehouseRecord> {
-    void ownerUuid;
-    void body;
-    return Promise.reject(
-      new Error('WarehousesService.create is not implemented'),
-    );
+    return this.persistence.create({
+      data: { name: body.name, ownerUuid, ...mapForWrite(body) },
+    });
   }
 
   list(ownerUuid: string): Promise<WarehouseRecord[]> {
-    void ownerUuid;
-    return Promise.reject(
-      new Error('WarehousesService.list is not implemented'),
-    );
+    return this.persistence.findMany({
+      where: { ownerUuid },
+      orderBy: [{ createdAt: 'desc' }, { uuid: 'desc' }],
+    });
   }
 
-  get(scope: WarehouseOwnerScope): Promise<WarehouseRecord> {
-    void scope;
-    return Promise.reject(
-      new Error('WarehousesService.get is not implemented'),
-    );
+  async get(scope: WarehouseOwnerScope): Promise<WarehouseRecord> {
+    const warehouse = await this.persistence.findFirst({ where: scope });
+    if (!warehouse) throw warehouseNotFound();
+    return warehouse;
   }
 
-  update(
+  async update(
     scope: WarehouseOwnerScope,
     body: WarehousePatchBody,
   ): Promise<WarehouseRecord> {
-    void scope;
-    void body;
-    return Promise.reject(
-      new Error('WarehousesService.update is not implemented'),
-    );
+    const data = {
+      ...mapForWrite(body),
+      ...(Object.hasOwn(body, 'name') ? { name: body.name } : {}),
+    };
+    try {
+      const [warehouse] = await this.persistence.updateManyAndReturn({
+        where: scope,
+        data,
+      });
+      if (!warehouse) throw warehouseNotFound();
+      return warehouse;
+    } catch (error: unknown) {
+      rethrowMutationError(error);
+    }
   }
 
-  remove(scope: WarehouseOwnerScope): Promise<void> {
-    void scope;
-    return Promise.reject(
-      new Error('WarehousesService.remove is not implemented'),
-    );
+  async remove(scope: WarehouseOwnerScope): Promise<void> {
+    try {
+      const { count } = await this.persistence.deleteMany({ where: scope });
+      if (count === 0) throw warehouseNotFound();
+    } catch (error: unknown) {
+      rethrowMutationError(error);
+    }
   }
 }

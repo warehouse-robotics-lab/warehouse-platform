@@ -232,6 +232,16 @@ describe.each([
   ['create', parseWarehouseBody],
   ['PATCH', parseWarehousePatchBody],
 ] as const)('JSON compatibility of map on %s', (_label, parse) => {
+  it('preserves arbitrary JSON keys including __proto__', () => {
+    const map: unknown = JSON.parse(
+      '{"__proto__":{"preview":true},"constructor":{"name":"x"}}',
+    );
+    expect(capture(() => parse({ name: 'Склад', map }))).toEqual({
+      ok: true,
+      value: { name: 'Склад', map },
+    });
+  });
+
   it.each([
     ['undefined', undefined],
     ['NaN', Number.NaN],
@@ -265,6 +275,7 @@ describe('parseWarehouseUuid', () => {
     ['a truncated UUID', '7d7cc15c-4260-4dcb-94c5-58aa5b364ed'],
     ['an overlong UUID', '7d7cc15c-4260-4dcb-94c5-58aa5b364ed60'],
     ['outer whitespace', ' 7d7cc15c-4260-4dcb-94c5-58aa5b364ed6 '],
+    ['a trailing newline', `${canonical}\n`],
     ['undefined', undefined],
     ['null', null],
     ['a number', 123],
