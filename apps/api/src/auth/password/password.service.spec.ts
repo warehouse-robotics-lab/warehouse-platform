@@ -138,6 +138,7 @@ describe('PasswordService', () => {
 
       expect(result.verified).toBe(true);
       expect(result.replacementHash).toEqual(expect.any(String));
+      expect(result.replacementHash).toMatch(/^\$argon2id\$/);
       expect(hash).toHaveBeenCalledTimes(1);
       await expect(
         argon2.verify(result.replacementHash!, password),
