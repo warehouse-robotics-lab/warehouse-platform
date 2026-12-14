@@ -8,45 +8,6 @@ import { getDatabaseSchema } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { warehouseMapCases } from './fixtures/warehouse-map';
 
-// Test-only contract for the future generated delegate. The table assertion
-// below runs before accessing it; no Warehouse implementation is added here.
-interface WarehouseRow {
-  uuid: string;
-  name: string;
-  map: Prisma.JsonValue;
-  ownerUuid: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-interface WarehouseDelegate {
-  create(args: {
-    data: Pick<WarehouseRow, 'name' | 'ownerUuid'> &
-      Partial<Pick<WarehouseRow, 'uuid' | 'createdAt' | 'updatedAt'>> & {
-        map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
-      };
-  }): Promise<WarehouseRow>;
-  findUnique(args: { where: { uuid: string } }): Promise<WarehouseRow | null>;
-  findMany(args: {
-    where: { ownerUuid: string };
-    orderBy: Array<{ createdAt?: 'desc'; uuid?: 'desc' }>;
-  }): Promise<WarehouseRow[]>;
-  update(args: {
-    where: { uuid: string };
-    data: {
-      name?: string;
-      map?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
-    };
-  }): Promise<WarehouseRow>;
-  deleteMany(args: {
-    where: { ownerUuid: { in: string[] } };
-  }): Promise<{ count: number }>;
-}
-
-function warehouseDelegate(client: PrismaService): WarehouseDelegate {
-  return (client as unknown as { warehouse: WarehouseDelegate }).warehouse;
-}
-
 describe('Warehouse persistence integration', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -96,7 +57,7 @@ describe('Warehouse persistence integration', () => {
   });
 
   describe('model contract after the Warehouse migration', () => {
-    let warehouses: WarehouseDelegate;
+    let warehouses: PrismaService['warehouse'];
     let ownerA: string;
     let ownerB: string;
     let createdOwners: string[];
@@ -105,7 +66,7 @@ describe('Warehouse persistence integration', () => {
       createdOwners = [];
       await expectWarehouseTable();
       expect('warehouse' in prisma).toBe(true);
-      warehouses = warehouseDelegate(prisma);
+      warehouses = prisma.warehouse;
 
       for (const name of ['Owner A', 'Owner B']) {
         const owner = await prisma.user.create({
@@ -357,7 +318,7 @@ describe('Warehouse persistence integration', () => {
       try {
         await reconnected.$connect();
         expect(
-          await warehouseDelegate(reconnected).findUnique({
+          await reconnected.warehouse.findUnique({
             where: { uuid: row.uuid },
           }),
         ).toEqual(row);
