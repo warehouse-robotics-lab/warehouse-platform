@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
@@ -6,6 +6,7 @@ import { AppModule } from '../src/app.module';
 import { Prisma } from '../src/generated/prisma/client';
 import { getDatabaseSchema } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { WarehousesService } from '../src/warehouses/warehouses.service';
 import { warehouseMapCases } from './fixtures/warehouse-map';
 
 describe('Warehouse persistence integration', () => {
@@ -386,6 +387,90 @@ describe('Warehouse persistence integration', () => {
           AND kcu.column_name = 'ownerUuid'
       `;
       expect(rules).toEqual([{ delete_rule: 'RESTRICT' }]);
+    });
+
+    describe('owner-scoped service with the generated Prisma delegate', () => {
+      let service: WarehousesService;
+
+      beforeEach(() => {
+        service = new WarehousesService(prisma.warehouse);
+      });
+
+      it('persists map-only updates and returns ordered lists for each owner', async () => {
+        const oldTime = new Date('2026-01-01T00:00:00.000Z');
+        const older = await warehouses.create({
+          data: {
+            name: 'Старый склад',
+            ownerUuid: ownerA,
+            map: { old: true },
+            createdAt: oldTime,
+            updatedAt: oldTime,
+          },
+        });
+        const own = await service.create(ownerA, {
+          name: 'Новый склад',
+          map: null,
+        });
+        const foreign = await service.create(ownerB, { name: 'Чужой склад' });
+        expect(own.map).toBeNull();
+        expect(foreign.map).toEqual({});
+        expect(await service.list(ownerA)).toEqual([own, older]);
+        expect(await service.list(ownerB)).toEqual([foreign]);
+
+        const scope = { uuid: older.uuid, ownerUuid: ownerA };
+        const updated = await service.update(scope, { map: null });
+        expect(updated.name).toBe(older.name);
+        expect(updated.map).toBeNull();
+        expect(updated.createdAt).toEqual(oldTime);
+        expect(updated.updatedAt.getTime()).toBeGreaterThan(oldTime.getTime());
+        expect(await service.get(scope)).toEqual(updated);
+      });
+
+      it.each(['get', 'update', 'remove'] as const)(
+        'rejects foreign and missing warehouses during %s without changing owner data',
+        async (operation) => {
+          const foreign = await warehouses.create({
+            data: { name: 'Склад B', ownerUuid: ownerB, map: { owner: 'B' } },
+          });
+          for (const uuid of [foreign.uuid, randomUUID()]) {
+            const scope = { uuid, ownerUuid: ownerA };
+            const action =
+              operation === 'update'
+                ? service.update(scope, {
+                    name: 'Попытка изменения',
+                    map: null,
+                  })
+                : service[operation](scope);
+            await expect(action).rejects.toBeInstanceOf(NotFoundException);
+            expect(
+              await warehouses.findUnique({ where: { uuid: foreign.uuid } }),
+            ).toEqual(foreign);
+          }
+        },
+      );
+
+      it('allows exactly one of two concurrent owner-scoped deletions', async () => {
+        const row = await service.create(ownerA, { name: 'Удаляемый склад' });
+        const scope = { uuid: row.uuid, ownerUuid: ownerA };
+        const results = await Promise.allSettled([
+          service.remove(scope),
+          service.remove(scope),
+        ]);
+
+        const completed = results.filter(
+          (result) => result.status === 'fulfilled',
+        );
+        const failed = results.filter((result) => result.status === 'rejected');
+        expect(completed).toHaveLength(1);
+        expect(failed).toHaveLength(1);
+        expect(completed[0].value).toBeUndefined();
+        const reason: unknown = failed[0].reason;
+        expect(reason).toBeInstanceOf(NotFoundException);
+        expect(
+          await warehouses.findUnique({ where: { uuid: row.uuid } }),
+        ).toBeNull();
+        expect(await service.list(ownerA)).toEqual([]);
+      });
     });
 
     it('orders explicit timestamps and breaks ties by uuid descending', async () => {
