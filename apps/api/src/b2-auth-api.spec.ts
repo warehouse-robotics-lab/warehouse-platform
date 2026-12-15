@@ -285,7 +285,7 @@ describe('HTTP-контракт B2 в NestJS', () => {
     });
 
     it('передаёт допустимый пароль обработчику входа без изменений', async () => {
-      const password = '  legacy  ';
+      const password = '  LeGaCy  ';
 
       await postFromWeb('/auth/login')
         .send({ ...loginBody, password })
@@ -305,7 +305,8 @@ describe('HTTP-контракт B2 в NestJS', () => {
             password: ['REQUIRED'],
             name: ['REQUIRED'],
           },
-        });
+        })
+        .expect('Cache-Control', 'no-store');
     });
   });
 
@@ -362,7 +363,8 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .type('json')
         .send('{')
         .expect(403)
-        .expect(csrfRejected);
+        .expect(csrfRejected)
+        .expect('Cache-Control', 'no-store');
       expect(onRegister).not.toHaveBeenCalled();
     });
 
