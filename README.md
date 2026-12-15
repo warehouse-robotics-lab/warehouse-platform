@@ -126,6 +126,7 @@ apps/
   simulation/          # Node.js: исполнение симуляции
 packages/
   contracts/           # Общие Zod-контракты авторизации для API и Web
+  simulation-core/     # Чистое ядро доставки одного робота
   warehouse-renderer/  # Сетка склада на Konva для Web
 docs/
   adr/                 # Архитектурные решения и их статус
@@ -147,7 +148,10 @@ pnpm --filter @warehouse/api test:e2e
 
 Turbo запускает соответствующие скрипты из `package.json` workspace-пакетов.
 `dev`, `build`, `typecheck` и `lint` выполняют задачи Web, API и Simulation.
-`test` запускает модульные тесты Contracts, API и Web. У Simulation тестовый скрипт пока не объявлен.
+`test` запускает unit-тесты Contracts, API, Web и проверки `simulation-core`.
+У приложения Simulation тестовый скрипт пока не объявлен. Ядро реализует
+валидацию, создание состояния, паузу/продолжение, BFS и шаг доставки.
+Команды проверок и запускаемый пример — в [README ядра](packages/simulation-core/README.md).
 `test:integration` проверяет API на отдельной тестовой базе из `TEST_DATABASE_URL`
 и сам применяет миграции в её выделенной схеме. `test:e2e` использует тот же
 setup и `TEST_DATABASE_URL`. Эти наборы запускаются последовательно: каждый
@@ -186,7 +190,8 @@ pnpm typecheck
 pnpm build
 pnpm test
 ```
-Задание `Test` запускает модульные тесты Contracts, API и Web. У Simulation пока нет скрипта `test`.
+Задание `Test` запускает модульные тесты Contracts, API, Web и simulation-core.
+У приложения Simulation пока нет скрипта `test`.
 
 В отличие от unit-тестов, database-проверки требуют запущенной PostgreSQL,
 одноразовой тестовой базы, а также `DATABASE_URL` и `TEST_DATABASE_URL`.
@@ -198,6 +203,9 @@ pnpm --filter @warehouse/api prisma:migrate:deploy
 pnpm --filter @warehouse/api test:e2e
 pnpm --filter @warehouse/api test:integration
 ```
+
+Тесты ядра проходят локально. Перед слиянием тестов и реализации #45
+требуются человеческое ревью и зелёный CI.
 
 ## Спецификации OpenSpec
 
