@@ -1,8 +1,13 @@
+import { memo } from "react";
 import { CELL_SIZE_PX } from "../consts.js";
 import type { AxisStripProps } from "../types.js";
 import { AxisLabel } from "./axis-label.js";
 
-export function AxisStrip({ count, activeIndex, orientation }: AxisStripProps) {
+const AxisStripComponent = ({
+  count,
+  activeIndex,
+  orientation,
+}: AxisStripProps) => {
   const isHorizontal = orientation === "horizontal";
 
   return (
@@ -23,4 +28,6 @@ export function AxisStrip({ count, activeIndex, orientation }: AxisStripProps) {
       ))}
     </div>
   );
-}
+};
+
+export const AxisStrip = memo(AxisStripComponent);
