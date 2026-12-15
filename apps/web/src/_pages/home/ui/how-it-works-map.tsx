@@ -74,7 +74,10 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                 </pattern>
               </defs>
               <rect width={width} height={height} fill={`url(#${patternId})`} />
-              <g fill="#DDE4EC" stroke="#C5CFDB">
+              <g
+                fill="var(--landing-obstacle-fill, #DDE4EC)"
+                stroke="var(--landing-obstacle-stroke, #C5CFDB)"
+              >
                 {obstacles.map(([x, y]) => (
                   <rect
                     key={`${x}:${y}`}
@@ -94,7 +97,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                         ? "M55 75h120v35"
                         : "M72 120h96V24h192v48"
                     }
-                    stroke="#93C5FD"
+                    stroke="var(--landing-route-line, #93C5FD)"
                     strokeWidth={name === "mobile" ? 3 : 4}
                   />
                   <path
@@ -164,13 +167,13 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                       width={size}
                       height={size}
                       rx={6}
-                      fill="#0F172A"
+                      fill="var(--landing-station-fill, #0F172A)"
                     />
                     <path
                       d="M-6 -3 0 -6 6 -3v6L0 6l-6-3zM-6 -3 0 0l6-3M0 0v6"
                       transform={`translate(${x + center} ${y + center})`}
                       fill="none"
-                      stroke="white"
+                      stroke="var(--landing-station-icon, #FFFFFF)"
                       strokeWidth={1.3}
                       strokeLinejoin="round"
                     />
@@ -181,7 +184,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                       height={name === "mobile" ? 21 : 23}
                       rx={5}
                       fill="var(--card)"
-                      stroke="var(--border)"
+                      stroke="var(--landing-map-label-border, var(--border))"
                     />
                     <text
                       x={labelX + 7}
@@ -217,7 +220,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                         height={20}
                         rx={5}
                         fill="var(--card)"
-                        stroke="var(--border)"
+                        stroke="var(--landing-map-label-border, var(--border))"
                       />
                       <circle cx={44} cy={18} r={3} fill="var(--primary)" />
                       <text
@@ -259,7 +262,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                         height={23}
                         rx={6}
                         fill="var(--card)"
-                        stroke="var(--border)"
+                        stroke="var(--landing-map-label-border, var(--border))"
                       />
                       <circle cx={61} cy={19.5} r={4} fill="#94A3B8" />
                       <text
@@ -293,7 +296,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                     height={name === "mobile" ? 42 : 84}
                     rx={6}
                     fill="var(--card)"
-                    stroke="var(--border)"
+                    stroke="var(--landing-map-label-border, var(--border))"
                   />
                   <text
                     x={name === "mobile" ? 9 : 12}
@@ -447,7 +450,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                     height={20}
                     rx={5}
                     fill="var(--card)"
-                    stroke="var(--border)"
+                    stroke="var(--landing-map-label-border, var(--border))"
                   />
                   <Package x={15} y={12} size={12} />
                   <Square x={34} y={12} size={12} className="text-primary" />
@@ -462,7 +465,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                     height={29}
                     rx={6}
                     fill="var(--card)"
-                    stroke="var(--border)"
+                    stroke="var(--landing-map-label-border, var(--border))"
                   />
                   <rect
                     x={98}
@@ -470,7 +473,7 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                     width={111}
                     height={23}
                     rx={4}
-                    fill="#DBEAFE"
+                    fill="var(--landing-obstacle-fill, #DBEAFE)"
                   />
                   <Package x={20} y={16} size={14} />
                   <Square x={106} y={16} size={14} className="text-primary" />
