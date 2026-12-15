@@ -6,8 +6,8 @@ import { PasswordService } from './password.service';
 const currentParameters = {
   type: argon2.argon2id,
   memoryCost: 32,
-  timeCost: 2,
-  parallelism: 1,
+  timeCost: 3,
+  parallelism: 2,
 };
 
 const outdatedParameterCases = [
@@ -22,14 +22,14 @@ const outdatedParameterCases = [
     parameter: 'timeCost',
     options: {
       ...currentParameters,
-      timeCost: 1,
+      timeCost: 2,
     },
   },
   {
     parameter: 'parallelism',
     options: {
       ...currentParameters,
-      parallelism: 2,
+      parallelism: 1,
     },
   },
 ];
@@ -130,7 +130,8 @@ describe('PasswordService', () => {
   it.each(outdatedParameterCases)(
     'returns a replacement hash when only $parameter is outdated',
     async ({ options }) => {
-      const password = 'Ab1!defg';
+      const password = '  Ab1!cafe\u0301  ';
+      const normalizedPassword = password.normalize('NFC');
       const outdatedHash = await argon2.hash(password, options);
       const hash = jest.spyOn(argon2, 'hash');
 
@@ -143,6 +144,12 @@ describe('PasswordService', () => {
       await expect(
         argon2.verify(result.replacementHash!, password),
       ).resolves.toBe(true);
+      await expect(
+        argon2.verify(result.replacementHash!, password.trim()),
+      ).resolves.toBe(false);
+      await expect(
+        argon2.verify(result.replacementHash!, normalizedPassword),
+      ).resolves.toBe(false);
       expect(
         argon2.needsRehash(result.replacementHash!, currentParameters),
       ).toBe(false);
