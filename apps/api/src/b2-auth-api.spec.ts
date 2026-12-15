@@ -1,22 +1,28 @@
+import { inspect } from 'node:util';
 import {
+  Body,
   Controller,
   Delete,
   Get,
   HttpCode,
+  Injectable,
+  Logger,
   Patch,
   Post,
   Put,
+  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
-import type { INestApplication } from '@nestjs/common';
+import type { CanActivate, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 
-import { PrismaService } from './prisma/prisma.service';
-
 const trustedOrigin = 'https://app.example.test';
 const untrustedOrigin = 'https://other.example.test';
 const testResourcePath = '/b2-test-resource';
+const privateResourcePath = `${testResourcePath}/private`;
+const unexpectedErrorMessage = 'Внутренняя подробность тестовой ошибки';
 const registerBody = {
   email: 'user@example.test',
   password: 'Ab1!defg',
@@ -36,8 +42,24 @@ const routeNotFound = {
   code: 'ROUTE_NOT_FOUND',
   message: 'Маршрут не найден',
 };
+const methodNotAllowed = {
+  code: 'METHOD_NOT_ALLOWED',
+  message: 'Метод не поддерживается',
+};
 const onRegister = jest.fn();
+const onLogin = jest.fn();
 const onResourceChange = jest.fn();
+const checkSession = jest.fn(() => true);
+
+@Injectable()
+class TestSessionGuard implements CanActivate {
+  canActivate(): boolean {
+    if (!checkSession()) {
+      throw new UnauthorizedException();
+    }
+    return true;
+  }
+}
 
 @Controller()
 class AuthTestController {
@@ -48,18 +70,21 @@ class AuthTestController {
 
   @Post('auth/login')
   @HttpCode(200)
-  login(): void {}
+  login(@Body('password') password: string): void {
+    onLogin(password);
+  }
 
   @Post('auth/logout')
   @HttpCode(204)
   logout(): void {}
 
   @Get('users/current')
+  @UseGuards(TestSessionGuard)
   current(): void {}
 
   @Get('b2-test-error')
   fail(): never {
-    throw new Error('Внутренняя подробность тестовой ошибки');
+    throw new Error(unexpectedErrorMessage);
   }
 }
 
@@ -84,28 +109,22 @@ class ResourceTestController {
   remove(): void {
     onResourceChange();
   }
+
+  @Post('private')
+  @UseGuards(TestSessionGuard)
+  changePrivateResource(): void {
+    onResourceChange();
+  }
 }
 
 describe('HTTP-контракт B2 в NestJS', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    jest.replaceProperty(process, 'env', {
-      ...process.env,
-      DATABASE_URL: 'postgresql://test:test@localhost:5432/warehouse_b2_unused',
-      TRUSTED_ORIGINS: trustedOrigin,
-    });
-    // AppModule загружает конфигурацию при импорте.
-    const { AppModule } =
-      jest.requireActual<typeof import('./app.module')>('./app.module');
-
     const testModule = await Test.createTestingModule({
-      imports: [AppModule],
       controllers: [AuthTestController, ResourceTestController],
-    })
-      .overrideProvider(PrismaService)
-      .useValue({})
-      .compile();
+      providers: [TestSessionGuard],
+    }).compile();
 
     app = testModule.createNestApplication();
     await app.init();
@@ -113,15 +132,13 @@ describe('HTTP-контракт B2 в NestJS', () => {
 
   beforeEach(() => {
     onRegister.mockClear();
+    onLogin.mockClear();
     onResourceChange.mockClear();
+    checkSession.mockReset().mockReturnValue(true);
   });
 
   afterAll(async () => {
-    try {
-      await app?.close();
-    } finally {
-      jest.restoreAllMocks();
-    }
+    await app?.close();
   });
 
   function http() {
@@ -152,19 +169,41 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .patch('/auth/register')
         .set('Origin', untrustedOrigin)
         .expect(405)
-        .expect({
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Метод не поддерживается',
-        })
+        .expect(methodNotAllowed)
         .expect('Allow', 'POST')
         .expect('Cache-Control', 'no-store');
     });
 
-    it('возвращает контрактный 500 за пределами auth и скрывает технические подробности', async () => {
-      await http().get('/b2-test-error').expect(500).expect({
-        code: 'INTERNAL_ERROR',
-        message: 'Внутренняя ошибка сервера',
-      });
+    it('перечисляет в Allow все методы многометодного маршрута', async () => {
+      const response = await http()
+        .get(testResourcePath)
+        .expect(405)
+        .expect(methodNotAllowed);
+
+      const allowedMethods = response
+        .get('Allow')
+        ?.split(',')
+        .map((method) => method.trim())
+        .sort();
+      expect(allowedMethods).toEqual(['DELETE', 'PATCH', 'POST', 'PUT']);
+    });
+
+    it('возвращает контрактный 500 и записывает технические подробности в журнал', async () => {
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => {});
+
+      try {
+        const response = await http().get('/b2-test-error').expect(500);
+
+        expect(inspect(logError.mock.calls)).toContain(unexpectedErrorMessage);
+        expect(response.body).toEqual({
+          code: 'INTERNAL_ERROR',
+          message: 'Внутренняя ошибка сервера',
+        });
+      } finally {
+        logError.mockRestore();
+      }
     });
   });
 
@@ -190,7 +229,8 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .type('json')
         .send('{')
         .expect(400)
-        .expect(invalidRequest);
+        .expect(invalidRequest)
+        .expect('Cache-Control', 'no-store');
     });
 
     it('возвращает INVALID_REQUEST при другом Content-Type', async () => {
@@ -198,7 +238,8 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .type('text')
         .send(JSON.stringify(loginBody))
         .expect(400)
-        .expect(invalidRequest);
+        .expect(invalidRequest)
+        .expect('Cache-Control', 'no-store');
     });
 
     it('возвращает VALIDATION_FAILED и все нарушения полей регистрации по порядку', async () => {
@@ -226,7 +267,31 @@ describe('HTTP-контракт B2 в NestJS', () => {
           code: 'VALIDATION_FAILED',
           message: 'Проверьте поля формы',
           fields: { email: ['REQUIRED'] },
-        });
+        })
+        .expect('Cache-Control', 'no-store');
+    });
+
+    it('возвращает REQUIRED за явно пустой пароль при входе', async () => {
+      await postFromWeb('/auth/login')
+        .send({ ...loginBody, password: '' })
+        .expect(400)
+        .expect({
+          code: 'VALIDATION_FAILED',
+          message: 'Проверьте поля формы',
+          fields: { password: ['REQUIRED'] },
+        })
+        .expect('Cache-Control', 'no-store');
+      expect(onLogin).not.toHaveBeenCalled();
+    });
+
+    it('передаёт допустимый пароль обработчику входа без изменений', async () => {
+      const password = '  legacy  ';
+
+      await postFromWeb('/auth/login')
+        .send({ ...loginBody, password })
+        .expect(200);
+
+      expect(onLogin).toHaveBeenCalledWith(password);
     });
 
     it('возвращает REQUIRED за все поля при пустом теле', async () => {
@@ -306,7 +371,28 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .post('/auth/logout')
         .set('Origin', untrustedOrigin)
         .expect(403)
+        .expect(csrfRejected)
+        .expect('Cache-Control', 'no-store');
+    });
+
+    it('отклоняет недоверенный запрос к закрытому маршруту до проверки сессии', async () => {
+      checkSession.mockReturnValueOnce(false);
+
+      await http()
+        .post(privateResourcePath)
+        .set('Origin', untrustedOrigin)
+        .expect(403)
         .expect(csrfRejected);
+
+      expect(checkSession).not.toHaveBeenCalled();
+      expect(onResourceChange).not.toHaveBeenCalled();
+    });
+
+    it('проверяет сессию для запроса к закрытому маршруту с доверенного источника', async () => {
+      await postFromWeb(privateResourcePath).expect(201);
+
+      expect(checkSession).toHaveBeenCalledTimes(1);
+      expect(onResourceChange).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -373,6 +459,15 @@ describe('HTTP-контракт B2 в NestJS', () => {
         .get('/users/current')
         .set('Origin', untrustedOrigin)
         .expect(200)
+        .expect('Cache-Control', 'no-store');
+    });
+
+    it('добавляет no-store к отказу при запросе текущего пользователя без сессии', async () => {
+      checkSession.mockReturnValueOnce(false);
+
+      await http()
+        .get('/users/current')
+        .expect(401)
         .expect('Cache-Control', 'no-store');
     });
   });
