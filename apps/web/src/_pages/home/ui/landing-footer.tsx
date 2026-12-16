@@ -17,25 +17,25 @@ export function LandingFooter() {
       >
         <a
           href="#how"
-          className="inline-flex min-h-11 items-center hover:underline"
+          className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           Как это работает
         </a>
         <a
           href="#features"
-          className="inline-flex min-h-11 items-center hover:underline"
+          className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           Возможности
         </a>
         <a
           href="https://github.com/warehouse-robotics-lab/warehouse-platform"
-          className="inline-flex min-h-11 items-center hover:underline"
+          className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           GitHub
         </a>
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center font-semibold hover:underline"
+          className="inline-flex min-h-11 items-center font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           Войти
         </Link>
