@@ -1,1 +1,9 @@
-export { WarehouseEditPage as default } from "@/_pages/warehouse-edit";
+import { WarehouseEditPage } from "@/_pages/warehouse-edit";
+
+export default function Page() {
+  return (
+    <div className="md:-m-4">
+      <WarehouseEditPage />
+    </div>
+  );
+}

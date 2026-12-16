@@ -33,7 +33,7 @@ export function CabinetLayout({ header, children }: CabinetLayoutProps) {
         >
           <CabinetNavigation orientation="horizontal" />
         </nav>
-        <main className="flex min-w-0 flex-1 flex-col px-4 py-6 md:p-4">
+        <main className="flex min-w-0 flex-1 flex-col px-4 py-6 md:p-8">
           <div className="mx-auto flex w-full max-w-300 flex-1 flex-col">
             {children}
           </div>
