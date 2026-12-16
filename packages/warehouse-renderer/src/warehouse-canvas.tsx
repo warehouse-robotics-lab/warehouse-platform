@@ -16,6 +16,13 @@ import { MapObjects, CellFrame } from "./components/map-objects.js";
 
 export type { WarehouseCanvasProps } from "./types.js";
 
+// Keep the full stroke inside the stage on all four edges.
+function edgeOffset(index: number, count: number) {
+  if (index === 0) return GRID_LINE_WIDTH / 2;
+  if (index === count) return -GRID_LINE_WIDTH / 2;
+  return 0;
+}
+
 export const WarehouseCanvas = ({
   map,
   selection = [],
@@ -62,6 +69,7 @@ export const WarehouseCanvas = ({
           {Array.from({ length: gridWidth + 1 }, (_, index) => (
             <Line
               key={`column-${index}`}
+              x={edgeOffset(index, gridWidth)}
               points={[index * CELL_SIZE_PX, 0, index * CELL_SIZE_PX, height]}
               stroke={GRID_LINE_COLOR}
               strokeWidth={GRID_LINE_WIDTH}
@@ -70,6 +78,7 @@ export const WarehouseCanvas = ({
           {Array.from({ length: gridHeight + 1 }, (_, index) => (
             <Line
               key={`row-${index}`}
+              y={edgeOffset(index, gridHeight)}
               points={[0, index * CELL_SIZE_PX, width, index * CELL_SIZE_PX]}
               stroke={GRID_LINE_COLOR}
               strokeWidth={GRID_LINE_WIDTH}
