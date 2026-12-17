@@ -17,6 +17,7 @@ import type { CanActivate, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { createB2Http } from './http/b2-http';
 
 const trustedOrigin = 'https://app.example.test';
 const untrustedOrigin = 'https://other.example.test';
@@ -126,7 +127,9 @@ describe('HTTP-контракт B2 в NestJS', () => {
       providers: [TestSessionGuard],
     }).compile();
 
-    app = testModule.createNestApplication();
+    const http = createB2Http();
+    app = testModule.createNestApplication(http.adapter, http.options);
+    http.configure(app, [trustedOrigin]);
     await app.init();
   });
 
