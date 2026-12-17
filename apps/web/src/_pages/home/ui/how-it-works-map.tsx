@@ -116,8 +116,8 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                     width={name === "mobile" ? 22 : 42}
                     height={name === "mobile" ? 22 : 42}
                     rx={4}
-                    fill="#DBEAFE"
-                    stroke="var(--primary)"
+                    fill="var(--landing-obstacle-fill, #DBEAFE)"
+                    stroke="var(--landing-route-line, var(--primary))"
                     strokeWidth={1.5}
                   />
                   <path
@@ -323,13 +323,13 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                         width={90}
                         height={21}
                         rx={10.5}
-                        fill="#F1F5F9"
+                        fill="var(--landing-obstacle-fill, #F1F5F9)"
                       />
                       <circle cx={23} cy={63.5} r={3} fill="#94A3B8" />
                       <text
                         x={32}
                         y={67}
-                        fill="#0F172A"
+                        fill="var(--foreground)"
                         fontSize={12}
                         fontWeight={500}
                       >
@@ -380,14 +380,14 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                       width={114}
                       height={20}
                       rx={8}
-                      fill="white"
-                      stroke="#E2E8F0"
+                      fill="var(--card)"
+                      stroke="var(--landing-map-label-border, var(--border))"
                     />
                     <Play x={203} y={12} size={11} color="#2563EB" />
                     <text
                       x={220}
                       y={21}
-                      fill="#0F172A"
+                      fill="var(--foreground)"
                       fontSize={10}
                       fontWeight={600}
                     >
@@ -399,20 +399,25 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                       width={100}
                       height={20}
                       rx={5}
-                      fill="white"
-                      stroke="#E2E8F0"
+                      fill="var(--card)"
+                      stroke="var(--landing-map-label-border, var(--border))"
                     />
                     <circle cx={205} cy={114} r={3} fill="#2563EB" />
                     <text
                       x={212}
                       y={117}
-                      fill="#0F172A"
+                      fill="var(--foreground)"
                       fontSize={10}
                       fontWeight={600}
                     >
                       R-01
                     </text>
-                    <text x={239} y={117} fill="#5E6E85" fontSize={10}>
+                    <text
+                      x={239}
+                      y={117}
+                      fill="var(--muted-foreground)"
+                      fontSize={10}
+                    >
                       везёт груз
                     </text>
                   </g>
@@ -422,21 +427,26 @@ export function HowItWorksMap({ step = 1 }: { step?: 1 | 2 | 3 }) {
                       width={152}
                       height={57}
                       rx={10}
-                      fill="white"
-                      stroke="#E2E8F0"
+                      fill="var(--card)"
+                      stroke="var(--landing-map-label-border, var(--border))"
                     />
                     <Play x={12} y={11} size={14} color="#2563EB" />
                     <text
                       x={32}
                       y={22}
-                      fill="#0F172A"
+                      fill="var(--foreground)"
                       fontSize={13}
                       fontWeight={600}
                     >
                       Симуляция идёт
                     </text>
                     <circle cx={16} cy={39} r={4} fill="#2563EB" />
-                    <text x={26} y={43} fill="#5E6E85" fontSize={12}>
+                    <text
+                      x={26}
+                      y={43}
+                      fill="var(--muted-foreground)"
+                      fontSize={12}
+                    >
                       R-01 · везёт груз
                     </text>
                   </g>
