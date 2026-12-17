@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 const AXIS_SIZE_PX = 28;
 const GRID_SIZE_PX = 640;
 
-const WarehouseCanvas = dynamic(
+export const WarehouseCanvasView = dynamic(
   () =>
     import("@warehouse/warehouse-renderer").then(
       (module) => module.WarehouseCanvas,
@@ -24,11 +24,3 @@ const WarehouseCanvas = dynamic(
     ),
   },
 );
-
-export function WarehouseCanvasView() {
-  return (
-    <div className="max-w-full min-w-0 overflow-x-auto">
-      <WarehouseCanvas />
-    </div>
-  );
-}
