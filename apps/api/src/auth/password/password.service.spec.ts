@@ -3,12 +3,26 @@ import * as argon2 from 'argon2';
 
 import { PasswordService } from './password.service';
 
+type Argon2TestParameters = Required<
+  Pick<argon2.HashOptions, 'type' | 'memoryCost' | 'timeCost' | 'parallelism'>
+>;
+
+jest.mock('argon2', () => {
+  const actual = jest.requireActual<typeof import('argon2')>('argon2');
+
+  return {
+    ...actual,
+    hash: jest.fn(actual.hash),
+    verify: jest.fn(actual.verify),
+  };
+});
+
 const currentParameters = {
   type: argon2.argon2id,
   memoryCost: 32,
   timeCost: 3,
   parallelism: 2,
-};
+} satisfies Argon2TestParameters;
 
 const outdatedParameterCases = [
   {
@@ -57,6 +71,9 @@ describe('PasswordService', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    const actual = jest.requireActual<typeof import('argon2')>('argon2');
+    jest.mocked(argon2.hash).mockClear().mockImplementation(actual.hash);
+    jest.mocked(argon2.verify).mockClear().mockImplementation(actual.verify);
   });
 
   it('creates an Argon2id hash that verifies the original password', async () => {
@@ -133,7 +150,8 @@ describe('PasswordService', () => {
       const password = '  Ab1!cafe\u0301  ';
       const normalizedPassword = password.normalize('NFC');
       const outdatedHash = await argon2.hash(password, options);
-      const hash = jest.spyOn(argon2, 'hash');
+      const hash = jest.mocked(argon2.hash);
+      hash.mockClear();
 
       const result = await service.verify(password, outdatedHash);
 
@@ -161,7 +179,8 @@ describe('PasswordService', () => {
       'Ab1!defg',
       outdatedParameterCases[0].options,
     );
-    const hash = jest.spyOn(argon2, 'hash');
+    const hash = jest.mocked(argon2.hash);
+    hash.mockClear();
 
     const result = await service.verify('Wrong1!pass', outdatedHash);
 
@@ -172,7 +191,8 @@ describe('PasswordService', () => {
 
   it('does not replace a hash that already uses the current parameters', async () => {
     const hash = await service.hash('Ab1!defg');
-    const hashAgain = jest.spyOn(argon2, 'hash');
+    const hashAgain = jest.mocked(argon2.hash);
+    hashAgain.mockClear();
 
     const result = await service.verify('Ab1!defg', hash);
 
@@ -184,9 +204,8 @@ describe('PasswordService', () => {
   it.each([true, false])(
     'always rejects the dummy check when argon2.verify returns %s',
     async (verificationResult) => {
-      const verify = jest
-        .spyOn(argon2, 'verify')
-        .mockResolvedValue(verificationResult);
+      const verify = jest.mocked(argon2.verify);
+      verify.mockClear().mockResolvedValue(verificationResult);
       const password = 'Ab1!defg';
 
       await expect(service.verifyDummyPassword(password)).resolves.toBe(false);
@@ -200,8 +219,10 @@ describe('PasswordService', () => {
   );
 
   it('creates one Argon2id dummy hash on init and reuses it for two checks', async () => {
-    const hash = jest.spyOn(argon2, 'hash');
-    const verify = jest.spyOn(argon2, 'verify').mockResolvedValue(false);
+    const hash = jest.mocked(argon2.hash);
+    const verify = jest.mocked(argon2.verify);
+    hash.mockClear();
+    verify.mockClear().mockResolvedValue(false);
     const initializedService = new PasswordService(createConfigService());
     await initializedService.onModuleInit();
 
