@@ -19,7 +19,10 @@ export function WarehouseIllustration() {
           stroke="currentColor"
           strokeWidth="2"
         >
-          <g fill="#DDE4EC" stroke="#C5CFDB">
+          <g
+            fill="var(--landing-obstacle-fill, #DDE4EC)"
+            stroke="var(--landing-obstacle-stroke, #C5CFDB)"
+          >
             {[
               [212, 2],
               [247, 2],
@@ -44,7 +47,7 @@ export function WarehouseIllustration() {
               />
             ))}
           </g>
-          <path d="M46 60H130" stroke="#93C5FD" />
+          <path d="M46 60H130" stroke="var(--landing-route-line, #93C5FD)" />
           <path
             d="M130 60v90h145v55"
             strokeWidth="3"
@@ -60,7 +63,10 @@ export function WarehouseIllustration() {
           stroke="currentColor"
           strokeWidth="2"
         >
-          <g fill="#DDE4EC" stroke="#C5CFDB">
+          <g
+            fill="var(--landing-obstacle-fill, #DDE4EC)"
+            stroke="var(--landing-obstacle-stroke, #C5CFDB)"
+          >
             {[
               [162, 2],
               [194, 2],
@@ -79,7 +85,7 @@ export function WarehouseIllustration() {
               />
             ))}
           </g>
-          <path d="M52 47h68" stroke="#93C5FD" />
+          <path d="M52 47h68" stroke="var(--landing-route-line, #93C5FD)" />
           <path
             d="M120 47v73h110v23"
             strokeWidth="3"
@@ -98,7 +104,10 @@ export function WarehouseIllustration() {
           }}
           fill="none"
         >
-          <g fill="#DDE4EC" stroke="#C5CFDB">
+          <g
+            fill="var(--landing-obstacle-fill, #DDE4EC)"
+            stroke="var(--landing-obstacle-stroke, #C5CFDB)"
+          >
             {[
               { columns: [23, 24], rows: [3, 4, 5, 6] },
               { columns: [28, 29], rows: [4, 5, 6] },
@@ -127,7 +136,11 @@ export function WarehouseIllustration() {
               ),
             )}
           </g>
-          <path d="M1272 120V408H984V552" stroke="#93C5FD" strokeWidth="4" />
+          <path
+            d="M1272 120V408H984V552"
+            stroke="var(--landing-route-line, #93C5FD)"
+            strokeWidth="4"
+          />
           <path
             d="M984 552V840H120V960"
             stroke="currentColor"
@@ -136,59 +149,59 @@ export function WarehouseIllustration() {
             strokeLinecap="round"
           />
         </svg>
-        <span className="absolute top-[24.49%] left-[37.14%] grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[10px] border-2 border-white bg-primary text-white shadow-sm max-[389px]:left-[41.67%] lg:hidden">
+        <span className="absolute top-[24.49%] left-[37.14%] grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[10px] border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-primary text-white shadow-sm max-[389px]:left-[41.67%] lg:hidden">
           <Bot aria-hidden="true" className="size-[18px]" />
           <span
             aria-hidden="true"
-            className="absolute -top-2 -right-0.5 size-4 rounded-[4px] border-2 border-white bg-[#F59E0B]"
+            className="absolute -top-2 -right-0.5 size-4 rounded-[4px] border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-[#F59E0B]"
           />
         </span>
 
-        <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-white bg-primary text-primary-foreground shadow-sm lg:grid">
+        <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-primary text-primary-foreground shadow-sm lg:grid">
           <Bot aria-hidden="true" className="size-[22px]" />
           <span
             aria-hidden="true"
-            className="absolute -top-[7px] -right-[3px] size-[18px] rounded-[5px] border-2 border-white bg-[#F59E0B]"
+            className="absolute -top-[7px] -right-[3px] size-[18px] rounded-[5px] border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-[#F59E0B]"
           />
         </span>
-        <span className="absolute top-[2%] left-[5.71%] rounded-md border border-border bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap lg:hidden">
+        <span className="absolute top-[2%] left-[5.71%] rounded-md border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap lg:hidden">
           Приёмка{" "}
           <span className="font-normal text-muted-foreground">станция</span>
         </span>
 
-        <span className="absolute top-[24.49%] left-[13.14%] grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-[#0F172A] text-white lg:hidden">
+        <span className="absolute top-[24.49%] left-[13.14%] grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-[color:var(--landing-station-fill,#0F172A)] text-[color:var(--landing-station-icon,#FFFFFF)] lg:hidden">
           <PackageOpen aria-hidden="true" className="size-5" />
         </span>
 
         <span className="absolute top-[12.5%] left-[88.3333%] hidden -translate-x-[22px] -translate-y-1/2 items-center gap-2 lg:flex">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[9px] bg-[#0F172A] text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[9px] bg-[color:var(--landing-station-fill,#0F172A)] text-[color:var(--landing-station-icon,#FFFFFF)]">
             <PackageOpen aria-hidden="true" className="size-5" />
           </span>
-          <span className="rounded-md border border-border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap max-[1340px]:absolute max-[1340px]:right-full max-[1340px]:mr-2">
+          <span className="rounded-md border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-2 py-1 text-xs font-medium whitespace-nowrap max-[1340px]:absolute max-[1340px]:right-full max-[1340px]:mr-2">
             Приёмка{" "}
             <span className="font-normal text-muted-foreground">станция</span>
           </span>
         </span>
         <span className="absolute top-[83.67%] right-[calc(21.43%-20px)] flex -translate-y-1/2 items-center gap-2 max-[389px]:top-[74.48%] max-[389px]:right-[calc(20.14%-20px)] lg:hidden">
-          <span className="rounded-md border border-border bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap max-[360px]:absolute max-[360px]:top-full max-[360px]:right-0">
+          <span className="rounded-md border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-[7px] py-1 text-[11px] font-semibold whitespace-nowrap max-[360px]:absolute max-[360px]:top-full max-[360px]:right-0">
             Отгрузка{" "}
             <span className="font-normal text-muted-foreground">станция</span>
           </span>
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#0F172A] text-white">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[color:var(--landing-station-fill,#0F172A)] text-[color:var(--landing-station-icon,#FFFFFF)]">
             <PackageCheck aria-hidden="true" className="size-5" />
           </span>
         </span>
         <span className="absolute top-[62.5%] right-[3.4722%] hidden -translate-y-1/2 items-center gap-2 lg:flex">
-          <span className="rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold whitespace-nowrap">
+          <span className="rounded-md border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-2 py-1 text-xs font-semibold whitespace-nowrap">
             Хранение{" "}
             <span className="font-normal text-muted-foreground">станция</span>
           </span>
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#0F172A] text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[color:var(--landing-station-fill,#0F172A)] text-[color:var(--landing-station-icon,#FFFFFF)]">
             <Package aria-hidden="true" className="size-[22px]" />
           </span>
         </span>
         <span className="absolute top-[47.5%] right-[3.6111%] hidden -translate-y-1/2 items-center gap-2 lg:flex">
-          <span className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-[5px] text-xs whitespace-nowrap">
+          <span className="flex items-center gap-1.5 rounded-md border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-2 py-[5px] text-xs whitespace-nowrap">
             <span
               aria-hidden="true"
               className="size-2 shrink-0 rounded-full bg-[#94A3B8]"
@@ -196,12 +209,12 @@ export function WarehouseIllustration() {
             <span className="font-semibold">R-02</span>
             <span className="text-muted-foreground">свободен</span>
           </span>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border-[1.5px] border-input bg-card text-muted-foreground shadow-sm">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border-[1.5px] border-[color:var(--landing-idle-robot-border,var(--input))] bg-card text-muted-foreground shadow-sm">
             <Bot aria-hidden="true" className="size-[22px]" />
           </span>
         </span>
       </div>
-      <div className="mt-2.5 rounded-xl border border-border bg-card p-3 lg:absolute lg:top-[51%] lg:left-[71%] lg:mt-0">
+      <div className="mt-2.5 rounded-xl border border-[color:var(--landing-map-label-border,var(--border))] bg-card p-3 lg:absolute lg:top-[51%] lg:left-[71%] lg:mt-0">
         <p className="text-[11px] font-medium text-muted-foreground lg:text-xs lg:font-normal">
           <span
             aria-hidden="true"
@@ -222,7 +235,7 @@ export function WarehouseIllustration() {
           «Отгрузка» ждёт в конце страницы
         </p>
       </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-[5px] rounded-lg border border-border bg-card px-2.5 py-[7px] text-[11px] text-muted-foreground max-lg:max-w-[240px] min-[1120px]:flex-nowrap lg:absolute lg:right-[3.33%] lg:bottom-[62px] lg:left-[68.33%] lg:mt-0 lg:justify-between lg:gap-x-1 lg:gap-y-1 lg:px-2 lg:py-1 lg:text-[clamp(10px,0.8333vw,12px)]">
+      <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-[5px] rounded-lg border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-2.5 py-[7px] text-[11px] text-muted-foreground max-lg:max-w-[240px] min-[1120px]:flex-nowrap lg:absolute lg:right-[3.33%] lg:bottom-[62px] lg:left-[68.33%] lg:mt-0 lg:justify-between lg:gap-x-1 lg:gap-y-1 lg:px-2 lg:py-1 lg:text-[clamp(10px,0.8333vw,12px)]">
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
@@ -233,7 +246,7 @@ export function WarehouseIllustration() {
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-[2px] border border-[#C5CFDB] bg-[#DDE4EC]"
+            className="size-2.5 shrink-0 rounded-[2px] border border-[color:var(--landing-obstacle-stroke,#C5CFDB)] bg-[color:var(--landing-obstacle-fill,#DDE4EC)]"
           />
           препятствие
         </li>
