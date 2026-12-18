@@ -1,7 +1,7 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   importFileExtension = ""
 }
 
@@ -10,10 +10,23 @@ datasource db {
 }
 
 model User {
+  uuid       String      @id @default(uuid())
+  email      String      @unique
+  password   String
+  name       String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  warehouses Warehouse[]
+}
+
+model Warehouse {
   uuid      String   @id @default(uuid())
-  email     String   @unique
-  password  String
   name      String
+  map       Json     @default("{}") @db.Json
+  ownerUuid String
+  owner     User     @relation(fields: [ownerUuid], references: [uuid], onDelete: Restrict)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([ownerUuid, createdAt(sort: Desc), uuid(sort: Desc)])
 }
