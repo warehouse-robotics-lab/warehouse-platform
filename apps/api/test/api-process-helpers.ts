@@ -126,6 +126,8 @@ export async function startRedisFixture(
 
   const server = net.createServer((socket) => {
     sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+
     if (!connectedResolved) {
       connectedResolved = true;
       resolveFirstConnectionAccepted(Date.now());
@@ -158,8 +160,6 @@ export async function startRedisFixture(
         }
       }
     });
-
-    socket.on('close', () => sockets.delete(socket));
   });
 
   await new Promise<void>((resolve, reject) => {

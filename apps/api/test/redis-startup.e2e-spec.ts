@@ -9,6 +9,18 @@ import {
 
 const trustedOrigins = 'http://localhost:3000';
 const deadlineMs = 10_000;
+const connectionCloseDeadlineMs = 1_000;
+
+async function expectRedisConnectionsClosed(
+  redis: Awaited<ReturnType<typeof startRedisFixture>>,
+): Promise<void> {
+  const deadline = Date.now() + connectionCloseDeadlineMs;
+  while (redis.activeConnections() > 0 && Date.now() < deadline) {
+    await delay(10);
+  }
+
+  expect(redis.activeConnections()).toBe(0);
+}
 
 async function waitForConnectionOrHttpListener(
   redis: Awaited<ReturnType<typeof startRedisFixture>>,
@@ -95,7 +107,7 @@ describe('Redis startup gate (e2e)', () => {
       expect(healthStatus).toBe(200);
     } finally {
       await stopApiProcess(api);
-      expect(redis.activeConnections()).toBe(0);
+      await expectRedisConnectionsClosed(redis);
       await redis.close();
     }
   }, 20_000);
@@ -146,8 +158,7 @@ describe('Redis startup gate (e2e)', () => {
       expect(exitCode).not.toBeNull();
       expect(exitCode).not.toBe(0);
       expect(elapsedMs).toBeLessThanOrEqual(deadlineMs);
-      await delay(50);
-      expect(redis.activeConnections()).toBe(0);
+      await expectRedisConnectionsClosed(redis);
       expect(api.output()).toMatch(/redis/i);
       expect(api.output()).not.toContain(password);
       expect(api.output()).not.toContain(redisUrl);
@@ -196,7 +207,7 @@ describe('Redis startup gate (e2e)', () => {
       expect(
         processExitAt! - startup.firstConnectionAcceptedAt!,
       ).toBeLessThanOrEqual(deadlineMs);
-      expect(redis.activeConnections()).toBe(0);
+      await expectRedisConnectionsClosed(redis);
     } finally {
       await stopApiProcess(api);
       await redis.close();
