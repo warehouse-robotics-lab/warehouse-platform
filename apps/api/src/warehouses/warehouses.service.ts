@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma, type Warehouse } from '../generated/prisma/client';
-import type { WarehouseBody, WarehousePatchBody } from './warehouse-validation';
+import type {
+  WarehouseBody,
+  WarehouseMap,
+  WarehousePatchBody,
+} from './warehouse-validation';
 
 export type WarehouseRecord = Warehouse;
 
@@ -32,10 +36,25 @@ export interface WarehousePersistence {
   deleteMany(args: { where: WarehouseOwnerScope }): Promise<{ count: number }>;
 }
 
+function hasProtoKey(value: WarehouseMap): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(hasProtoKey);
+  return (
+    Object.hasOwn(value, '__proto__') || Object.values(value).some(hasProtoKey)
+  );
+}
+
 function mapForWrite(body: WarehouseBody | WarehousePatchBody): MapWrite {
-  return Object.hasOwn(body, 'map')
-    ? { map: body.map === null ? Prisma.JsonNull : body.map }
-    : {};
+  if (!Object.hasOwn(body, 'map')) return {};
+  const { map } = body;
+  if (map === undefined) return {};
+  if (map === null) return { map: Prisma.JsonNull };
+  if (!hasProtoKey(map)) return { map };
+
+  // Prisma 7.10.1 loses own __proto__ keys while copying JSON objects.
+  // Send a single JSON scalar so Prisma never walks user-controlled keys.
+  const value = JSON.stringify(map);
+  return { map: { toJSON: () => ({ $type: 'Json', value }) } };
 }
 
 function warehouseNotFound(): NotFoundException {

@@ -6,6 +6,7 @@ import { AppModule } from '../src/app.module';
 import { Prisma } from '../src/generated/prisma/client';
 import { getDatabaseSchema } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
+import type { WarehouseMap } from '../src/warehouses/warehouse-validation';
 import { WarehousesService } from '../src/warehouses/warehouses.service';
 import { warehouseMapCases } from './fixtures/warehouse-map';
 
@@ -395,6 +396,36 @@ describe('Warehouse persistence integration', () => {
       beforeEach(() => {
         service = new WarehousesService(prisma.warehouse);
       });
+
+      it('preserves an own __proto__ key after create and a fresh read', async () => {
+        // A literal __proto__ without brackets would set the JS prototype.
+        const map = { ['__proto__']: { preview: true }, layers: [] };
+        const row = await service.create(ownerA, { name: 'Карта склада', map });
+        const stored = await service.get({ uuid: row.uuid, ownerUuid: ownerA });
+
+        expect(Object.keys(stored.map ?? {})).toContain('__proto__');
+        expect(stored.map).toStrictEqual(map);
+        expect(row.map).toStrictEqual(map);
+      });
+
+      it.each<[string, WarehouseMap]>([
+        ['root', { ['__proto__']: { preview: false } }],
+        ['nested', { layers: [{ ['__proto__']: 'floor' }] }],
+      ])(
+        'preserves a %s __proto__ key after update and a fresh read',
+        async (_level, map) => {
+          const row = await service.create(ownerA, {
+            name: 'Карта склада',
+            map: { old: true },
+          });
+          const scope = { uuid: row.uuid, ownerUuid: ownerA };
+          const updated = await service.update(scope, { map });
+          const stored = await service.get(scope);
+
+          expect(stored.map).toStrictEqual(map);
+          expect(updated.map).toStrictEqual(map);
+        },
+      );
 
       it('persists map-only updates and returns ordered lists for each owner', async () => {
         const oldTime = new Date('2026-01-01T00:00:00.000Z');
