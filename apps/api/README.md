@@ -115,8 +115,9 @@ DATABASE_URL=postgresql://warehouse:warehouse@localhost:5432/warehouse?schema=wa
 TEST_DATABASE_URL=postgresql://warehouse_test:warehouse_test@localhost:5432/warehouse_isolated_test?schema=warehouse_api
 ```
 
-Job устанавливает зависимости, применяет `prisma migrate deploy` к базе из
-`DATABASE_URL`, затем запускает `test:e2e` и `test:integration`.
+Job устанавливает зависимости, собирает `@warehouse/contracts`, применяет
+`prisma migrate deploy` к базе из `DATABASE_URL`, затем запускает `test:e2e`
+и `test:integration`.
 Оба набора пересоздают схему `warehouse_api` в
 `warehouse_isolated_test` и применяют миграции к этой тестовой базе. E2e больше не
 требует миграции основной базы; отдельный шаг её применения пока остаётся
@@ -157,7 +158,8 @@ PostgreSQL при старте API и закрывает соединение п
 
 Прямые команды пакета (`pnpm --filter @warehouse/api <script>` или команды из
 `apps/api`) не собирают workspace-зависимости автоматически. Перед `dev`,
-`build`, `lint`, `typecheck` и `test` соберите `@warehouse/contracts` из корня:
+`build`, `lint`, `typecheck`, `test`, `test:e2e` и `test:integration` соберите
+`@warehouse/contracts` из корня:
 
 ```sh
 pnpm --filter @warehouse/contracts build

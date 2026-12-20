@@ -199,6 +199,7 @@ pnpm test
 [README API](apps/api/README.md), затем выполните:
 
 ```sh
+pnpm --filter @warehouse/contracts build
 pnpm --filter @warehouse/api prisma:migrate:deploy
 pnpm --filter @warehouse/api test:e2e
 pnpm --filter @warehouse/api test:integration

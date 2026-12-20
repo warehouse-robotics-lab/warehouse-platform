@@ -70,6 +70,13 @@ Integration — `apps/api/test/users.integration-spec.ts`.
   `User_email_key` и `User_email_lower_key`. Unit-фикстуры используют эту форму.
 - Результаты предназначены для описания PR #110 после публикации тестового этапа.
   HTTP-проверки маппинга и журнала остаются в разделе 4.
+- CI на ревизии `205904f`: в [unit-прогоне] прошли 111 прежних тестов и ожидаемо
+  упали 65 новых. В [database-прогоне] прошли 2 e2e и 15 прежних integration-тестов,
+  но новый набор не запустился из-за отсутствия сборки `@warehouse/contracts`.
+  В job добавлена сборка контрактов перед запуском тестов и актуализированы README.
+  Локальный повтор с тем же порядком команд на одноразовой PostgreSQL 17:
+  e2e — 2 прошли, integration — 15 прежних прошли и 42 новых ожидаемо упали на
+  проверках результата. После публикации исправления требуется повторный CI-прогон.
 
 ## 3. Реализация доменного слоя после согласования
 
@@ -165,4 +172,6 @@ API. Тестовые контроллеры и управляемые ошиб�
 [PR #61]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/61
 [Обсуждение в PR #110]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-7842462128
 [согласовал маппинг и порядок работы]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-7868842419
+[unit-прогоне]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50636005792/job/156245282585
+[database-прогоне]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50636005792/job/156245282650
 [ADR-002]: ../../../docs/adr/002-ai-development-workflow.md
