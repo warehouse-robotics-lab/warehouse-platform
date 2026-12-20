@@ -37,3 +37,37 @@
 - **AND** к тексту, карточкам и схемам применяется тёмная палитра
 - **AND** горизонтальная прокрутка отсутствует
 - **AND** переключатель темы остаётся доступным
+
+### Requirement: Семантические цвета по макету
+
+Семантические цвета светлой темы SHALL совпадать со значениями переменных макета
+(ревизия `7419145`). Цвета, которых нет в макете, остаются прежними.
+Указанные ниже значения цветовых токенов применяются только к светлой теме.
+
+#### Scenario: Поверхности и текст
+
+- **WHEN** проверяются значения цветов светлой темы
+- **THEN** `background` — `#F8FAFC`, `foreground` — `#0F172A`
+- **AND** `card` — `#FFFFFF`, `card-foreground` — `#0F172A`
+- **AND** `muted` — `#F1F5F9`, `muted-foreground` — `#5E6E85`
+- **AND** `accent` — `#F1F5F9`, `accent-foreground` — `#0F172A`
+
+#### Scenario: Акцент, границы и фокус
+
+- **WHEN** проверяются значения цветов светлой темы
+- **THEN** `primary` — `#2563EB`, `primary-foreground` — `#FFFFFF`
+- **AND** `destructive` — `#DC2626`
+- **AND** `border` — `#E2E8F0`, `input` — `#7A8AA0`, `ring` — `#2563EB`
+
+#### Scenario: Цвета навигационной панели
+
+- **WHEN** проверяются значения цветов светлой темы
+- **THEN** `sidebar` — `#FFFFFF`, `sidebar-foreground` — `#0F172A`
+- **AND** `sidebar-primary` — `#2563EB`, `sidebar-primary-foreground` — `#FFFFFF`
+- **AND** `sidebar-accent` — `#F1F5F9`, `sidebar-accent-foreground` — `#0F172A`
+- **AND** `sidebar-border` — `#E2E8F0`, `sidebar-ring` — `#2563EB`
+
+#### Scenario: Скругления
+
+- **WHEN** проверяется базовый радиус скругления
+- **THEN** он равен 10px; производные радиусы — 8px и 6px, как `radius-md` и `radius-sm` в макете
