@@ -23,7 +23,13 @@ export const CellFrame = ({ cell, color }: { cell: Cell; color: string }) => {
   );
 };
 
-const MapObjectsComponent = ({ map }: { map: WarehouseMap }) => {
+const MapObjectsComponent = ({
+  map,
+  showRobots = true,
+}: {
+  map: WarehouseMap;
+  showRobots?: boolean;
+}) => {
   return (
     <>
       {map.obstacles.map((cell) => (
@@ -48,16 +54,17 @@ const MapObjectsComponent = ({ map }: { map: WarehouseMap }) => {
           listening={false}
         />
       ))}
-      {map.robots.map((robot) => (
-        <Circle
-          key={robot.id}
-          x={robot.x * CELL_SIZE_PX + CELL_SIZE_PX / 2}
-          y={robot.y * CELL_SIZE_PX + CELL_SIZE_PX / 2}
-          radius={CELL_SIZE_PX / 3}
-          fill={ROBOT_COLOR}
-          listening={false}
-        />
-      ))}
+      {showRobots &&
+        map.robots.map((robot) => (
+          <Circle
+            key={robot.id}
+            x={robot.x * CELL_SIZE_PX + CELL_SIZE_PX / 2}
+            y={robot.y * CELL_SIZE_PX + CELL_SIZE_PX / 2}
+            radius={CELL_SIZE_PX / 3}
+            fill={ROBOT_COLOR}
+            listening={false}
+          />
+        ))}
     </>
   );
 };
