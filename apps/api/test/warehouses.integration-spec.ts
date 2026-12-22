@@ -457,6 +457,34 @@ describe('Warehouse persistence integration', () => {
         expect(await service.get(scope)).toEqual(updated);
       });
 
+      it('lists warehouses for one owner by createdAt descending, then uuid descending', async () => {
+        const earlier = new Date('2026-01-01T00:00:00.000Z');
+        const later = new Date('2026-01-02T00:00:00.000Z');
+        const olderUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed7';
+        const lowerUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed5';
+        const higherUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed6';
+
+        for (const [uuid, createdAt] of [
+          [lowerUuid, later],
+          [olderUuid, earlier],
+          [higherUuid, later],
+        ] as const) {
+          await warehouses.create({
+            data: { uuid, name: 'Склад', ownerUuid: ownerA, createdAt },
+          });
+        }
+        await warehouses.create({
+          data: { name: 'Чужой склад', ownerUuid: ownerB, createdAt: later },
+        });
+
+        const rows = await service.list(ownerA);
+        expect(rows.map(({ uuid }) => uuid)).toEqual([
+          higherUuid,
+          lowerUuid,
+          olderUuid,
+        ]);
+      });
+
       it.each(['get', 'update', 'remove'] as const)(
         'rejects foreign and missing warehouses during %s without changing owner data',
         async (operation) => {
@@ -545,34 +573,6 @@ describe('Warehouse persistence integration', () => {
         );
         await expect(service.list(ownerA)).resolves.toEqual([]);
       });
-    });
-
-    it('orders explicit timestamps and breaks ties by uuid descending', async () => {
-      const earlier = new Date('2026-01-01T00:00:00.000Z');
-      const later = new Date('2026-01-02T00:00:00.000Z');
-      const olderUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed7';
-      const lowerUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed5';
-      const higherUuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed6';
-
-      for (const [uuid, createdAt] of [
-        [lowerUuid, later],
-        [olderUuid, earlier],
-        [higherUuid, later],
-      ] as const) {
-        await warehouses.create({
-          data: { uuid, name: 'Склад', ownerUuid: ownerA, createdAt },
-        });
-      }
-
-      const rows = await warehouses.findMany({
-        where: { ownerUuid: ownerA },
-        orderBy: [{ createdAt: 'desc' }, { uuid: 'desc' }],
-      });
-      expect(rows.map(({ uuid }) => uuid)).toEqual([
-        higherUuid,
-        lowerUuid,
-        olderUuid,
-      ]);
     });
   });
 });
