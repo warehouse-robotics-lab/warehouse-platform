@@ -502,6 +502,49 @@ describe('Warehouse persistence integration', () => {
         ).toBeNull();
         expect(await service.list(ownerA)).toEqual([]);
       });
+
+      it('deletes the warehouse even when a rename runs concurrently', async () => {
+        const row = await service.create(ownerA, {
+          name: 'Исходный склад',
+          map: { layers: ['floor'] },
+        });
+        const scope = { uuid: row.uuid, ownerUuid: ownerA };
+        const name = 'Новый склад';
+
+        const [rename, deletion] = await Promise.allSettled([
+          service.update(scope, { name }),
+          service.remove(scope),
+        ]);
+
+        expect(deletion).toStrictEqual({
+          status: 'fulfilled',
+          value: undefined,
+        });
+        if (rename.status === 'fulfilled') {
+          expect(rename.value).toMatchObject({
+            ...scope,
+            name,
+            map: row.map,
+            createdAt: row.createdAt,
+          });
+        } else {
+          const error: unknown = rename.reason;
+          if (!(error instanceof NotFoundException)) throw error;
+          expect(error.getStatus()).toBe(404);
+          expect(error.getResponse()).toStrictEqual({
+            code: 'WAREHOUSE_NOT_FOUND',
+            message: 'Склад не найден',
+          });
+        }
+
+        await expect(
+          warehouses.findUnique({ where: { uuid: row.uuid } }),
+        ).resolves.toBeNull();
+        await expect(service.get(scope)).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        await expect(service.list(ownerA)).resolves.toEqual([]);
+      });
     });
 
     it('orders explicit timestamps and breaks ties by uuid descending', async () => {
