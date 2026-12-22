@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { z } from 'zod';
+import { trustedOrigin, untrustedOrigin } from './fixtures/warehouse-origins';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import type { WarehouseMap } from '../src/warehouses/warehouse-validation';
@@ -18,6 +19,22 @@ type PublicWarehouse = {
 };
 
 const timestamp = z.iso.datetime({ offset: true });
+const uuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed5';
+
+async function startApp() {
+  if (
+    !process.env.TEST_DATABASE_URL ||
+    process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL
+  ) {
+    throw new Error('Warehouse e2e requires the isolated test database.');
+  }
+  const moduleFixture = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  const app = moduleFixture.createNestApplication<INestApplication<App>>();
+  await app.init();
+  return app;
+}
 
 const mapCases: Array<[string, WarehouseMap]> = [
   ...warehouseMapCases,
@@ -27,8 +44,29 @@ const mapCases: Array<[string, WarehouseMap]> = [
   ],
 ];
 
+function expectCredentials(test: request.Test) {
+  return test
+    .expect('Access-Control-Allow-Origin', trustedOrigin)
+    .expect('Access-Control-Allow-Credentials', 'true');
+}
+
+function expectWebCors(test: request.Test) {
+  return expectCredentials(test).expect(
+    'Access-Control-Expose-Headers',
+    'Retry-After',
+  );
+}
+
+// All actual warehouse requests from the Web client, including error responses.
 function expectResponse(test: request.Test, status: number) {
-  return test.expect(status).expect('Cache-Control', 'no-store');
+  return expectWebCors(test.expect(status).expect('Cache-Control', 'no-store'));
+}
+
+function headerValues(value: string | undefined) {
+  return (value ?? '')
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
 }
 
 const invalidRequest = {
@@ -38,6 +76,20 @@ const invalidRequest = {
 const notFound = {
   code: 'WAREHOUSE_NOT_FOUND',
   message: 'Склад не найден',
+};
+const routeNotFound = { code: 'ROUTE_NOT_FOUND', message: 'Маршрут не найден' };
+const methodNotAllowed = {
+  code: 'METHOD_NOT_ALLOWED',
+  message: 'Метод не поддерживается',
+};
+const csrfRejected = {
+  code: 'CSRF_REJECTED',
+  message: 'Источник запроса недопустим',
+};
+const unauthenticated = { code: 'UNAUTHENTICATED', message: 'Требуется вход' };
+const unavailable = {
+  code: 'SERVICE_UNAVAILABLE',
+  message: 'Сервис временно недоступен. Повторите позже.',
 };
 
 function nameError(code: 'REQUIRED' | 'NAME_TOO_LONG') {
@@ -51,6 +103,7 @@ function nameError(code: 'REQUIRED' | 'NAME_TOO_LONG') {
 async function expectError(test: request.Test, status: number, error: object) {
   const response = await expectResponse(test, status);
   expect(response.body).toStrictEqual(error);
+  return response;
 }
 
 // Supertest treats send(null) as an absent body. Send literal JSON null on the wire.
@@ -104,6 +157,191 @@ async function expectGet(
   expect(response.body).toStrictEqual({ warehouse });
 }
 
+// No registration, cookie or session fixture is needed for these requests.
+describe('Warehouses without a session (e2e)', () => {
+  let app: INestApplication<App>;
+  let client: request.Agent;
+  const item = `/warehouses/${uuid}`;
+  const invalidPath = '/warehouses/abc';
+  const badBody = { name: 123 };
+
+  beforeAll(async () => {
+    app = await startApp();
+    client = request(app.getHttpServer());
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  async function expectWithoutCors(
+    test: request.Test,
+    status: number,
+    error: object,
+  ) {
+    const response = await test
+      .expect(status)
+      .expect('Cache-Control', 'no-store');
+    expect(response.body).toStrictEqual(error);
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    return response;
+  }
+
+  it.each([untrustedOrigin, trustedOrigin])(
+    'resolves an unknown route before checking %s',
+    async (origin) => {
+      const test = client.post('/unknown').set('Origin', origin).expect(404);
+      if (origin === trustedOrigin) expectWebCors(test);
+      const response = await test;
+      expect(response.body).toStrictEqual(routeNotFound);
+    },
+  );
+
+  it.each([untrustedOrigin, trustedOrigin])(
+    'rejects PUT before source and session checks for %s',
+    async (origin) => {
+      const test = client.put(item).set('Origin', origin).send(badBody);
+      const response =
+        origin === trustedOrigin
+          ? await expectError(test, 405, methodNotAllowed)
+          : await expectWithoutCors(test, 405, methodNotAllowed);
+      const allowed = headerValues(response.headers.allow);
+      expect(allowed).toEqual(
+        expect.arrayContaining(['GET', 'PATCH', 'DELETE']),
+      );
+      expect(allowed).not.toContain('PUT');
+      expect(allowed).not.toContain('POST');
+    },
+  );
+
+  it.each(['post', 'patch', 'delete'] as const)(
+    'checks the source before session and data on %s',
+    async (method) => {
+      const test = client[method](
+        method === 'post' ? '/warehouses' : invalidPath,
+      ).set('Origin', untrustedOrigin);
+      if (method !== 'delete') test.send(badBody);
+      await expectWithoutCors(test, 403, csrfRejected);
+    },
+  );
+
+  it.each([
+    ['missing source', {}],
+    ['null Origin', { Origin: 'null' }],
+    ['untrusted Referer', { Referer: `${untrustedOrigin}/page` }],
+    [
+      'untrusted Origin with trusted Referer',
+      { Origin: untrustedOrigin, Referer: `${trustedOrigin}/page` },
+    ],
+  ] as const)('rejects PATCH with %s', async (_, headers) => {
+    await expectWithoutCors(
+      client.patch(item).set(headers).send(badBody),
+      403,
+      csrfRejected,
+    );
+  });
+
+  it('uses a trusted Referer for CSRF only when Origin is absent', async () => {
+    await expectWithoutCors(
+      client.patch(item).set('Referer', `${trustedOrigin}/page`).send(badBody),
+      401,
+      unauthenticated,
+    );
+  });
+
+  it('uses a trusted Origin even when Referer is untrusted', async () => {
+    await expectError(
+      client
+        .patch(item)
+        .set('Origin', trustedOrigin)
+        .set('Referer', `${untrustedOrigin}/page`)
+        .send(badBody),
+      401,
+      unauthenticated,
+    );
+  });
+
+  it('does not require a trusted source for GET', async () => {
+    await expectWithoutCors(
+      client.get(invalidPath).set('Origin', untrustedOrigin),
+      401,
+      unauthenticated,
+    );
+  });
+
+  it.each([
+    ['get', '/warehouses'],
+    ['get', invalidPath],
+    ['post', '/warehouses'],
+    ['patch', item],
+    ['patch', invalidPath],
+    ['delete', invalidPath],
+  ] as const)(
+    'requires a session before validating %s %s',
+    async (method, path) => {
+      const test = client[method](path).set('Origin', trustedOrigin);
+      if (method === 'post' || method === 'patch') test.send(badBody);
+      await expectError(test, 401, unauthenticated);
+    },
+  );
+
+  function preflight(path: string, method: string) {
+    return client
+      .options(path)
+      .set('Access-Control-Request-Method', method)
+      .set('Access-Control-Request-Headers', 'content-type');
+  }
+
+  it.each([
+    ['/warehouses', 'GET'],
+    ['/warehouses', 'POST'],
+    [item, 'GET'],
+    [invalidPath, 'PATCH'],
+    [item, 'DELETE'],
+  ])(
+    'allows trusted OPTIONS %s for %s before session or UUID checks',
+    async (path, method) => {
+      const test = preflight(path, method).set('Origin', trustedOrigin);
+      const response = await expectCredentials(test.expect(204))
+        .expect('Cache-Control', 'no-store')
+        .expect('');
+      expect(
+        headerValues(response.headers['access-control-allow-methods']),
+      ).toContain(method);
+      expect(
+        headerValues(response.headers['access-control-allow-headers']).map(
+          (h) => h.toLowerCase(),
+        ),
+      ).toContain('content-type');
+    },
+  );
+
+  it.each([
+    ['untrusted Origin', { Origin: untrustedOrigin }],
+    ['null Origin', { Origin: 'null' }],
+    ['no Origin', {}],
+    ['Referer alone', { Referer: `${trustedOrigin}/page` }],
+  ] as const)('rejects OPTIONS with %s', async (_, headers) => {
+    await expectWithoutCors(
+      preflight(item, 'PATCH').set(headers),
+      403,
+      csrfRejected,
+    );
+  });
+
+  it.each([trustedOrigin, untrustedOrigin])(
+    'rejects preflight on an unknown route for %s',
+    async (origin) => {
+      const test = preflight('/unknown', 'POST')
+        .set('Origin', origin)
+        .expect(404);
+      if (origin === trustedOrigin) expectCredentials(test);
+      const response = await test;
+      expect(response.body).toStrictEqual(routeNotFound);
+    },
+  );
+});
+
 // Enable with the supported A/B session fixture from #40 (task 2.1).
 // A 404 from /auth/register is not a red test of the warehouse routes.
 describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
@@ -113,9 +351,9 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
   let b: request.Agent;
   const owners: string[] = [];
 
-  async function register(name: string, origin: string) {
+  async function register(name: string) {
     const client = request.agent(app.getHttpServer());
-    client.set('Origin', origin);
+    client.set('Origin', trustedOrigin);
     const response = await client
       .post('/auth/register')
       .send({
@@ -131,22 +369,10 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
   }
 
   beforeAll(async () => {
-    if (
-      !process.env.TEST_DATABASE_URL ||
-      process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL
-    ) {
-      throw new Error('Warehouse e2e requires the isolated test database.');
-    }
-    const origin = process.env.TRUSTED_ORIGINS?.split(',')[0].trim();
-    if (!origin) throw new Error('Warehouse e2e requires a trusted Origin.');
-    const moduleFixture = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleFixture.createNestApplication();
-    await app.init();
+    app = await startApp();
     prisma = app.get(PrismaService);
-    a = await register('Анна', origin);
-    b = await register('Борис', origin);
+    a = await register('Анна');
+    b = await register('Борис');
     expect(owners[0]).not.toBe(owners[1]);
   });
 
@@ -203,8 +429,42 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
     return { uuid, name, map, createdAt: time, updatedAt: time };
   }
 
-  const uuid = '7d7cc15c-4260-4dcb-94c5-58aa5b364ed5';
   const time = '2026-01-02T00:00:00.000Z';
+
+  it('validates UUID before the empty name can produce a field error', async () => {
+    await expectError(
+      a.patch('/warehouses/abc').send({ name: '' }),
+      400,
+      invalidRequest,
+    );
+  });
+
+  it('validates the body before looking up a foreign or missing warehouse', async () => {
+    const foreign = await createWarehouse(b, 'Склад Бориса');
+    for (const id of [foreign.uuid, randomUUID()]) {
+      await expectError(
+        a.patch(`/warehouses/${id}`).send({ name: 123 }),
+        400,
+        invalidRequest,
+      );
+      await expectGet(b, foreign);
+    }
+  });
+
+  // Requires the #40 fixture to interrupt Redis reads after issuing a real cookie.
+  it.skip('returns 503 before UUID and body validation when the session store is down', async () => {
+    await expectError(a.get('/warehouses'), 503, unavailable);
+    await expectError(
+      a.patch('/warehouses/abc').send({ name: 123 }),
+      503,
+      unavailable,
+    );
+    await expectError(
+      a.patch(`/warehouses/${uuid}`).send({ name: 123 }),
+      503,
+      unavailable,
+    );
+  });
 
   it('orders by createdAt DESC then uuid DESC and accepts uppercase UUIDs', async () => {
     const older = await seed(
