@@ -58,8 +58,12 @@ function expectWebCors(test: request.Test) {
 }
 
 // All actual warehouse requests from the Web client, including error responses.
+function expectWarehouseHeaders(test: request.Test) {
+  return expectWebCors(test.expect('Cache-Control', 'no-store'));
+}
+
 function expectResponse(test: request.Test, status: number) {
-  return expectWebCors(test.expect(status).expect('Cache-Control', 'no-store'));
+  return expectWarehouseHeaders(test.expect(status));
 }
 
 function headerValues(value: string | undefined) {
@@ -484,15 +488,11 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
     await expectList(a, [created]);
   });
 
-  async function expectPatch(
-    changes: { name?: string; map?: WarehouseMap },
-    expected: { name: string; map: WarehouseMap },
+  function expectUpdatedWarehouse(
+    response: request.Response,
+    original: PublicWarehouse,
+    expected: Pick<PublicWarehouse, 'name' | 'map'>,
   ) {
-    const original = await seed(uuid, time);
-    const response = await expectResponse(
-      a.patch(`/warehouses/${uuid}`).send(changes),
-      200,
-    );
     const { warehouse } = response.body as { warehouse: PublicWarehouse };
     const updatedAt = timestamp.parse(warehouse.updatedAt);
     expect(Date.parse(updatedAt)).toBeGreaterThan(
@@ -500,6 +500,19 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
     );
     const updated = { ...original, ...expected, updatedAt };
     expect(response.body).toStrictEqual({ warehouse: updated });
+    return updated;
+  }
+
+  async function expectPatch(
+    changes: { name?: string; map?: WarehouseMap },
+    expected: Pick<PublicWarehouse, 'name' | 'map'>,
+  ) {
+    const original = await seed(uuid, time);
+    const response = await expectResponse(
+      a.patch(`/warehouses/${uuid}`).send(changes),
+      200,
+    );
+    const updated = expectUpdatedWarehouse(response, original, expected);
     await expectGet(a, updated);
     await expectList(a, [updated]);
   }
@@ -523,6 +536,49 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
       { name: 'Склад', map: { new: 2 } },
       { name: 'Склад', map: { new: 2 } },
     );
+  });
+
+  describe('concurrent requests by the same owner', () => {
+    const path = `/warehouses/${uuid}`;
+
+    async function expectDeleted() {
+      await expectError(a.get(path), 404, notFound);
+      await expectList(a, []);
+    }
+
+    it('allows exactly one of two concurrent DELETE requests to succeed', async () => {
+      await seed(uuid, time);
+      const responses = await Promise.all([
+        expectWarehouseHeaders(a.delete(path)),
+        expectWarehouseHeaders(a.delete(path)),
+      ]);
+
+      const [deleted, missing] = responses.sort((x, y) => x.status - y.status);
+      expect(deleted.status).toBe(204);
+      expect(deleted.text).toBe('');
+      expect(missing.status).toBe(404);
+      expect(missing.body).toStrictEqual(notFound);
+      await expectDeleted();
+    });
+
+    it('deletes the warehouse even when a concurrent PATCH renames it first', async () => {
+      const original = await seed(uuid, time);
+      const name = 'Новый склад';
+      const [patch, deletion] = await Promise.all([
+        expectWarehouseHeaders(a.patch(path).send({ name })),
+        expectWarehouseHeaders(a.delete(path)),
+      ]);
+
+      expect(deletion.status).toBe(204);
+      expect(deletion.text).toBe('');
+      if (patch.status === 200) {
+        expectUpdatedWarehouse(patch, original, { name, map: original.map });
+      } else {
+        expect(patch.status).toBe(404);
+        expect(patch.body).toStrictEqual(notFound);
+      }
+      await expectDeleted();
+    });
   });
 
   describe('request validation', () => {
