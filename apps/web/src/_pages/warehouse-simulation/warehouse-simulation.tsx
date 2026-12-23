@@ -50,6 +50,9 @@ const stepIntervalMs = 500;
 type Playback = {
   index: number;
   paused: boolean;
+  moving: boolean;
+  pendingPaint: boolean;
+  elapsed: boolean;
   finished: boolean;
   snapshot: RunView;
   robots: AnimationSlice[];
@@ -67,13 +70,24 @@ function show(
     status: "running",
     robots: [{ id: "robot-1", status: "busy", position, route }],
   };
+  const robots = toAnimationSlice(previous, snapshot, stepIntervalMs);
+  const motion = robots[0].motion;
   return {
+    moving: motion.kind === "tween" && motion.durationMs > 0,
+    pendingPaint: false,
+    elapsed: false,
     index,
     finished: false,
     paused: false,
     snapshot,
-    robots: toAnimationSlice(previous, snapshot, stepIntervalMs),
+    robots,
   };
+}
+
+function advanceIfReady(value: Playback): Playback {
+  if (value.paused || !value.elapsed || value.moving || value.pendingPaint)
+    return value;
+  return show(value.index + 1, value.snapshot.runId, value.snapshot);
 }
 
 export function WarehouseSimulation() {
@@ -82,20 +96,39 @@ export function WarehouseSimulation() {
   const finished = current?.finished;
   const last = current?.index === snapshots.length - 1;
   const playing = !!current && !finished && !paused;
+  const snapshot = current?.snapshot;
   useEffect(() => {
-    if (!current || !playing || last) return;
+    if (!snapshot || !playing || last) return;
     let active = true;
     const timer = window.setTimeout(() => {
       if (active)
-        setCurrent(
-          show(current.index + 1, current.snapshot.runId, current.snapshot),
+        setCurrent((value) =>
+          value?.snapshot === snapshot && !value.paused
+            ? advanceIfReady({ ...value, elapsed: true })
+            : value,
         );
     }, stepIntervalMs);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [current, playing, last]);
+  }, [snapshot, playing, last]);
+
+  const pendingPaint = current?.pendingPaint;
+  useEffect(() => {
+    if (!pendingPaint) return;
+    // Allow the arrival to paint even while paused or waiting for the timer.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        setCurrent((value) =>
+          value?.pendingPaint
+            ? advanceIfReady({ ...value, pendingPaint: false })
+            : value,
+        );
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pendingPaint]);
 
   function start() {
     if (current && paused) {
@@ -111,6 +144,7 @@ export function WarehouseSimulation() {
     setCurrent({
       ...current,
       paused: true,
+      elapsed: false,
       snapshot,
       robots: toAnimationSlice(current.snapshot, snapshot, stepIntervalMs),
     });
@@ -164,11 +198,17 @@ export function WarehouseSimulation() {
               runId={current.snapshot.runId}
               robots={current.robots}
               onMotionEnd={
-                last && !finished
+                current.moving
                   ? () => {
                       setCurrent((value) =>
-                        value === current
-                          ? { ...value, finished: true, paused: false }
+                        value?.snapshot === current.snapshot
+                          ? {
+                              ...value,
+                              moving: false,
+                              pendingPaint: !last,
+                              finished: last,
+                              paused: last ? false : value.paused,
+                            }
                           : value,
                       );
                     }

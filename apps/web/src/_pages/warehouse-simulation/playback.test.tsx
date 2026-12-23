@@ -78,6 +78,17 @@ function routeAt(tick: number) {
   if (tick === 2 || tick === 3) return firstRoute.slice(tick - 2);
   return tick === 8 ? [] : secondRoute.slice(tick - 9);
 }
+function completeStep() {
+  const canvas = props();
+  if (canvas.mode === "simulation" && canvas.onMotionEnd)
+    act(canvas.onMotionEnd);
+  advance(1);
+  if (canvas.mode === "simulation" && canvas.onMotionEnd) advance(32);
+}
+function advanceStep() {
+  advance(499);
+  completeStep();
+}
 function arrival() {
   const canvas = props();
   const onMotionEnd =
@@ -120,7 +131,7 @@ it("plays snapshots through the renderer and restarts without mutating the map",
     const previous = ticks[index - 1];
     advance(499);
     expect(vi.mocked(toAnimationSlice).mock.lastCall![1].tick).toBe(previous);
-    advance(1);
+    completeStep();
     const expected = routeAt(tick);
     const canvas = check(
       previous,
@@ -163,7 +174,7 @@ it("plays snapshots through the renderer and restarts without mutating the map",
 it("waits for arrival when paused on the last step", () => {
   render(<WarehouseSimulation />);
   start();
-  for (let i = 1; i < ticks.length; i++) advance(500);
+  for (let i = 1; i < ticks.length; i++) advanceStep();
   pause();
   expect(button("Запуск")).toBeDisabled();
   act(arrival());
@@ -173,7 +184,7 @@ it("waits for arrival when paused on the last step", () => {
 it("ignores arrival from a reset run", () => {
   render(<WarehouseSimulation />);
   start();
-  for (let i = 1; i < ticks.length; i++) advance(500);
+  for (let i = 1; i < ticks.length; i++) advanceStep();
   const stale = arrival();
   fireEvent.click(button("Сброс"));
   start();
@@ -187,13 +198,15 @@ it.each(ticks.slice(0, -1).map((_, i) => i))(
   (index) => {
     render(<WarehouseSimulation />);
     start();
-    for (let i = 0; i < index; i++) advance(500);
+    for (let i = 0; i < index; i++) advanceStep();
     pause();
 
     const tick = ticks[index];
     const paused = check(tick, tick, "snap", routeAt(tick).length, "paused");
     expect(paused.robots[0].motion).toMatchObject({ finishCurrent: true });
     expect(button("Пауза")).toBeDisabled();
+    if (paused.mode === "simulation" && paused.onMotionEnd)
+      act(paused.onMotionEnd);
     advance(5000);
     start();
     advance(499);
@@ -216,7 +229,7 @@ it.each(["moving", "paused", "finished"])("resets when %s", (state) => {
   advance(500);
   if (state === "paused") pause();
   if (state === "finished") {
-    for (let i = 1; i < ticks.length - 1; i++) advance(500);
+    for (let i = 1; i < ticks.length - 1; i++) advanceStep();
     act(arrival());
     expect(button("Пауза")).toBeDisabled();
   }
@@ -245,6 +258,7 @@ it("schedules a full interval after late delivery and ignores stale callbacks", 
   advance(499);
   check(2, 3, "tween", 5);
   advance(1);
+  completeStep();
   check(3, 8, "snap", 0);
   const next = pending();
   view.unmount();
