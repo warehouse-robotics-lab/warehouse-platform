@@ -23,6 +23,19 @@
   Реального времени, таймеров и сети нет.
 - **Без сети и БД.** Тесты не открывают портов и не обращаются к Redis,
   PostgreSQL и HTTP.
+- **Чтение без побочных эффектов.** `closedRun(runId)` и счётчики `countingCore()`
+  только читают данные и не запускают ленивую проверку срока. `view(warehouseId)`
+  и любые другие операции со складом её запускают (D4). Поэтому в тестах срока
+  результат проверяемой операции и `closedRun` сверяются сразу после неё, до
+  `view()` и других операций со складом: иначе таймаут может вызвать сама
+  проверка и скрыть ошибку проверяемой операции. Требование к `closedRun`
+  нужно подтвердить на ревью.
+- **Совпадение `transitionId`.** По D2 `transitionId` уникален в пределах запуска
+  и может совпадать в разных запусках. Тесты опираются на то, что нумерация
+  переходов начинается заново в каждом запуске: первый ожидающий переход `run-1`
+  и первый ожидающий переход `run-2` получают одинаковый `transitionId`.
+  Тест сначала явно проверяет это совпадение как предусловие и падает, если его
+  нет, а не проходит незаметно. Требование нужно подтвердить на ревью.
 
 ## Фикстуры
 
@@ -59,6 +72,7 @@
 | Повторный запуск активного склада | `start on an active warehouse returns RUN_ALREADY_ACTIVE and keeps the run` |
 | Повтор runId после сброса | `start with a closed runId returns RUN_ID_REUSED, then a new runId starts` |
 | Повтор runId на другом складе | `start with an active runId on another warehouse returns RUN_ID_REUSED` |
+| Требование: повтор закрытого `runId` на другом складе | `start with a closed runId on another warehouse returns RUN_ID_REUSED` |
 | Требование: порядок проверок `start` | `RUN_ALREADY_ACTIVE is returned before RUN_ID_REUSED` |
 | Требование: `RUN_ID_REUSED` без вызова ядра | `RUN_ID_REUSED does not call createInitialState` |
 
@@ -77,7 +91,8 @@
 | Scenario | Тест |
 | --- | --- |
 | Подтверждение применяет переход один раз | `confirm accepts the transition once and a repeat returns duplicate` |
-| Запоздалые сигналы после нового запуска | `late confirm, reject and step of run-1 do not change run-2 with the same transitionId` |
+| Запоздалые сигналы после нового запуска (подтверждение и отказ) | `late confirm and reject of run-1 return ignored and do not change run-2 with the same transitionId` |
+| Запоздалые сигналы после нового запуска (шаг) | `a late step of run-1 returns ignored without calling the core while run-2 has no pending transition` |
 | Требование: неизвестная пара `runId` + `transitionId` | `confirm and reject with an unknown transitionId return ignored` |
 | Отказ не публикует кандидат | `reject closes the run as aborted CONFIRMATION_REJECTED with the last accepted state` |
 | Отказ не публикует кандидат (запоздалое подтверждение) | `confirm after reject returns ignored` |
@@ -94,8 +109,8 @@
 | Истечение срока (запоздалое подтверждение) | `confirm after the timeout returns ignored` |
 | Подтверждение ровно на сроке | `confirm exactly at the deadline is ignored because the timeout fires first` |
 | Запоздалый сигнал ровно на сроке нового запуска | `a late run-1 confirm at the run-2 deadline closes run-2 by timeout and returns ignored` |
-| Отложенные команды при отказе и истечении (явная проверка) | `expireOverdue returns RUN_CLOSED for each deferred command` |
-| Отложенные команды при отказе и истечении (ленивая проверка) | `the operation that detects the timeout returns its own outcome and RUN_CLOSED for deferred commands` |
+| Отложенные команды при отказе и истечении (явная проверка) | `expireOverdue returns RUN_CLOSED for each deferred command and closedRun stores them` |
+| Отложенные команды при отказе и истечении (ленивая проверка) | `the operation that detects the timeout returns its own outcome and RUN_CLOSED for deferred commands, and closedRun stores them` |
 | Требование: ожидание не зависит от других складов | `expireOverdue closes only warehouses whose deadline has passed` |
 
 ### `executor-warehouses.test.ts` — независимость складов
@@ -112,6 +127,7 @@
 | Шаг на паузе ничего не меняет | `a step while paused keeps tick, position, cargo and route; resume continues the delivery` |
 | Требование: повторные `pause` и `resume` | `repeated pause and resume succeed without changes` |
 | Пауза во время ожидания откладывается | `pause during a pending transition is deferred and applied after confirm` |
+| Требование: очередь без сброса | `pause and resume during a pending transition are applied in order after confirm and the run stays running` |
 | Сброс после завершённой доставки | `reset after delivery stores tick 13 and the completed outcome` |
 | Сброс незавершённой доставки | `reset during delivery stores the interrupted outcome without events or core calls` |
 | Запоздалый шаг после сброса | `step, pause, resume and confirm of a reset run do not change its result` |
@@ -129,8 +145,19 @@
 | Нет пути к получению | `the local run shows NO_PATH at tick 2 with task.phase failed and task.error.phase pickup` |
 | Нет пути к получению (после ошибки) | `steps after NO_PATH create no transitions and keep the tick` |
 
-Тест проверяет структурированный результат сценария локального запуска, а не
-текст консоли. Команда и формат вывода фиксируются в README на этапе реализации.
+Тесты выше проверяют структурированный результат сценария локального запуска.
+Сломанную команду они не поймают, поэтому команда из README прогоняется отдельно:
+
+### `local-run.command.test.ts` — команда из README
+
+| Scenario | Тест |
+| --- | --- |
+| Завершённая доставка (команда) | `the README command exits with code 0 and prints a completed task at tick 13` |
+| Нет пути к получению (команда) | `the README command prints NO_PATH at tick 2 with task.error.phase pickup` |
+
+Тест запускает ровно ту команду, что описана в README, дочерним процессом без
+сети и проверяет код выхода и ключевые строки вывода для обоих сценариев.
+Команда и формат вывода фиксируются в README на этапе реализации.
 
 ## Как тесты обнаруживают нарушение
 
@@ -138,6 +165,13 @@
   каждой операции и результат закрытого запуска. Частичные проверки полей
   не используются, чтобы не пропустить лишний переход или изменение tick.
 - Проверки «без вызова ядра» сравнивают счётчик вызовов до и после операции.
+- Запоздалые сигналы проверяются в состоянии, где их не может заблокировать
+  что-то другое. Старый `confirm` и `reject` — при ожидающем переходе `run-2`
+  с тем же `transitionId`: без проверки `runId` они бы его приняли или отклонили.
+  Старый `step` — когда у `run-2` нет ожидающего перехода: иначе его заблокировало
+  бы само ожидание, даже без проверки `runId`.
+- В тестах срока проверяемая операция и `closedRun` сверяются до `view()`
+  и других операций со складом (раздел «Предпосылки»).
 - Проверки «не меняет» сравнивают снимок наблюдаемого состояния до и после вызова.
 - Порядок проверок (`RUN_ALREADY_ACTIVE` раньше `RUN_ID_REUSED`, срок раньше
   `runId`) проверяется входом, где применимы оба условия.
@@ -152,4 +186,5 @@
   внешний контракт #36 — вне объёма change.
 - Внутреннее устройство очереди и форма идентификаторов `transitionId`
   и `commandSeq` не проверяются: тесты используют значения из результатов
-  операций.
+  операций. Исключение — совпадение `transitionId` первых переходов двух
+  запусков (раздел «Предпосылки»).
