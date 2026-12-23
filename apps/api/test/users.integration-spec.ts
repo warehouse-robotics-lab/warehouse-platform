@@ -142,24 +142,32 @@ describe('UsersService integration', () => {
       },
     ])('accepts $label at the storage boundary', async ({ address }) => {
       const input = { email: address, password: 'h', name: 'N' };
-      await expect(users.create(input)).resolves.toMatchObject({
+      const operation = users.create(input);
+      await expect(operation).resolves.toMatchObject({
         email: address,
         name: input.name,
       });
+      const result = await operation;
       const rows = await snapshot();
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject(input);
+      expect(result).toStrictEqual(publicRepresentation(rows[0]));
+      expect(userSchema.safeParse(result).success).toBe(true);
     });
 
     it('preserves tab-only hash and name accepted by btrim', async () => {
       const input = { email, password: '\t', name: '\t' };
-      await expect(users.create(input)).resolves.toMatchObject({
+      const operation = users.create(input);
+      await expect(operation).resolves.toMatchObject({
         email,
         name: '\t',
       });
+      const result = await operation;
       const rows = await snapshot();
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject(input);
+      expect(result).toStrictEqual(publicRepresentation(rows[0]));
+      expect(userSchema.safeParse(result).success).toBe(true);
     });
 
     it.each([email, '  USER@EXAMPLE.COM  '])(

@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -9,9 +10,10 @@ import { type CreateUserInput, UsersService } from './users.service';
 
 const uuid = '11111111-1111-4111-8111-111111111111';
 const email = 'user@example.com';
+const hashMarker = 'Test-Hash-01';
 const validInput: CreateUserInput = {
   email,
-  password: '  Test-Hash-01  ',
+  password: `  ${hashMarker}  `,
   name: '  Test User  ',
 };
 const publicRow = {
@@ -66,6 +68,7 @@ function uniqueConstraintError(index: string) {
       driverAdapterError: {
         cause: {
           originalCode: '23505',
+          originalMessage: `Conflicting operation argument ${validInput.password}`,
           kind: 'UniqueConstraintViolation',
           table: 'User',
           constraint: { index },
@@ -95,6 +98,23 @@ describe('UsersService', () => {
     expect(prismaUser.update).not.toHaveBeenCalled();
   }
 
+  async function expectNoHashInError(
+    result: Promise<unknown>,
+    marker: string,
+  ): Promise<void> {
+    const error: unknown = await result.catch((reason: unknown) => reason);
+    // Error.cause может быть неперечислимым свойством. Проверяем весь объект ошибки.
+    const diagnostic = inspect(error, {
+      depth: null,
+      showHidden: true,
+      customInspect: false,
+      maxArrayLength: null,
+      maxStringLength: null,
+      colors: false,
+    });
+    expect(diagnostic).not.toContain(marker);
+  }
+
   describe('create', () => {
     it('normalizes email and passes only the original name and ready hash to Prisma', async () => {
       prismaUser.create.mockResolvedValue(publicRow);
@@ -120,7 +140,7 @@ describe('UsersService', () => {
         const result = users.create(input);
 
         await expect(result).rejects.toBeInstanceOf(InvalidUserDataError);
-        await expect(result).rejects.not.toThrow(validInput.password);
+        await expectNoHashInError(result, hashMarker);
         expectNoDatabaseAccess();
       },
     );
@@ -131,10 +151,12 @@ describe('UsersService', () => {
           ...validInput,
           [field]: value,
         };
+        const result = users.create(input);
 
-        await expect(users.create(input)).rejects.toBeInstanceOf(
-          InvalidUserDataError,
-        );
+        await expect(result).rejects.toBeInstanceOf(InvalidUserDataError);
+        if (field === 'name') {
+          await expectNoHashInError(result, hashMarker);
+        }
         expectNoDatabaseAccess();
       });
     });
@@ -188,7 +210,7 @@ describe('UsersService', () => {
         const result = users.create(validInput);
 
         await expect(result).rejects.toBeInstanceOf(EmailAlreadyTakenError);
-        await expect(result).rejects.not.toThrow(validInput.password);
+        await expectNoHashInError(result, hashMarker);
         expect(prismaUser.create).toHaveBeenCalledTimes(1);
       },
     );
@@ -332,7 +354,8 @@ describe('UsersService', () => {
   });
 
   describe('updatePasswordHash', () => {
-    const newHash = '  replacement-Hash-02  ';
+    const replacementHashMarker = 'replacement-Hash-02';
+    const newHash = `  ${replacementHashMarker}  `;
 
     it.each([newHash, '\t'])(
       'writes only the unchanged replacement hash %j and returns the public representation',
@@ -365,7 +388,7 @@ describe('UsersService', () => {
       prismaUser.update.mockRejectedValue(
         databaseError(
           'P2025',
-          undefined,
+          { modelName: 'User', cause: `Update argument ${newHash}` },
           `Update failed with argument ${newHash}`,
         ),
       );
@@ -373,7 +396,7 @@ describe('UsersService', () => {
       const result = users.updatePasswordHash(uuid, newHash);
 
       await expect(result).rejects.toBeInstanceOf(UserNotFoundError);
-      await expect(result).rejects.not.toThrow(newHash);
+      await expectNoHashInError(result, replacementHashMarker);
       expect(prismaUser.update).toHaveBeenCalledTimes(1);
     });
 

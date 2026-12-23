@@ -44,11 +44,11 @@ Integration — `apps/api/test/users.integration-spec.ts`.
 | Минимальная проверка email | Unit: `rejects invalid email %j before writing`, `rejects invalid email %j before querying`, `accepts $label at the storage boundary`. Integration: `rejects invalid email %j without creating a row`, `accepts $label at the storage boundary`, `%s rejects an invalid email without changing records`. | Пять недопустимых значений из #108, отсутствие и неверный тип дают `InvalidUserDataError`. Для создания и чтения проверяются границы с внутренним пробелом и длиной более 254 символов. |
 | Непустые хеш и имя | Unit и integration: группы `invalid password`, `invalid name`, тесты `preserves tab-only hash and name ...` и создания. | Пустое, пробельное, отсутствующее значение и неверный тип отклоняются. Непустые строки с крайними пробелами и табуляция сохраняются без изменений. |
 | Занятость email | Unit: `maps a violation of %s to an email already taken error`. Integration: `rejects duplicate email %j and preserves the existing record`, `maps a conflict on the functional email index and preserves the existing record`, `creates exactly one record for concurrent requests with the same normalized email`. | Оба индекса распознаются как занятость адреса. Дубликат с другим хешем и именем сохраняет полный снимок и число строк. Конкурентное создание оставляет только запись успешной операции. |
-| Публичное представление | Unit и integration: тесты создания, публичных поисков и обновления хеша. | Точное равенство четырёх публичных полей, `createdAt` в ISO UTC, согласованные выборки Prisma. При создании результат проходит `userSchema`. |
+| Публичное представление | Unit и integration: тесты создания, публичных поисков и обновления хеша. | Точное равенство четырёх публичных полей, `createdAt` в ISO UTC, согласованные выборки Prisma. При создании проверяется `userSchema`, включая граничные сценарии с внутренним пробелом в email, длинным адресом и табуляцией. Лишнее поле `password` обнаруживается строгим сравнением с публичным представлением сохранённой записи. |
 | Публичный поиск | Unit: `returns exactly the public representation by uuid`, `returns exactly the public representation by normalized email`, `returns null from $method when the record is missing`. Integration: `finds the requested ... and returns only the public representation`, `returns null from %s for a missing record`. | UUID и email различают двух пользователей. При отсутствии записи возвращается `null`, полный снимок записей неизменен. |
 | Чтение учётных данных | Unit: `returns exactly uuid and the unchanged hash by normalized email`, `returns null from $method when the record is missing`. Integration: `returns only uuid and the unchanged hash for the requested normalized email`, `returns null from %s for a missing record`. | Точно UUID и сохранённый хеш для нормализованного адреса, `null` для неизвестного. Данные не изменяются. |
 | Обновление хеша | Unit: группа `updatePasswordHash`. Integration: `updates only the selected hash %j and updatedAt and returns the public representation`, `rejects replacement hash %j without changing records`, `rejects an update for a missing uuid without creating or changing records`. | Готовый хеш, включая крайние пробелы и табуляцию, сохраняется точно. `updatedAt` увеличивается, остальные поля и другая запись неизменны. Недопустимый хеш и отсутствующий UUID отклоняются. |
-| Доменные ошибки | Unit: тесты недопустимых аргументов, обоих индексов, `maps a missing update target to the user not found error`, `preserves a uniqueness error on an unrelated index` и тесты `preserves an unexpected ... error`. | Различаются три типа доменных ошибок. P2002 по первичному ключу и непредвиденная ошибка P2021 сохраняют техническую семантику. Хеш из исходного сообщения Prisma не раскрывается в доменном исключении. |
+| Доменные ошибки | Unit: тесты недопустимых аргументов, обоих индексов, `maps a missing update target to the user not found error`, `preserves a uniqueness error on an unrelated index` и тесты `preserves an unexpected ... error`. | Различаются три типа доменных ошибок. P2002 по первичному ключу и непредвиденная ошибка P2021 сохраняют техническую семантику. Маркер хеша отсутствует во всём объекте доменного исключения, включая сообщение, вложенный `cause` и диагностические поля. Проверены конфликт обоих индексов, отсутствующий пользователь при обновлении хеша и недопустимые email или имя при переданном допустимом хеше. |
 
 ### Результаты test-first от 20 декабря 2026 года
 
@@ -76,7 +76,34 @@ Integration — `apps/api/test/users.integration-spec.ts`.
   В job добавлена сборка контрактов перед запуском тестов и актуализированы README.
   Локальный повтор с тем же порядком команд на одноразовой PostgreSQL 17:
   e2e — 2 прошли, integration — 15 прежних прошли и 42 новых ожидаемо упали на
-  проверках результата. После публикации исправления требуется повторный CI-прогон.
+  проверках результата.
+- Повторный CI на ревизии `f853602` подтвердил локальные результаты:
+  [Test] — 111 прежних прошли, 65 новых ожидаемо упали.
+  [API database tests] — 2 e2e и 15 прежних integration прошли, 42 новых ожидаемо
+  упали на проверках результата. Сборка контрактов и миграции прошли.
+
+### Правки по ревью от 23 декабря 2026 года
+
+- По [замечанию о безопасности исключений] усилены unit-проверки. Маркер хеша
+  проверяется в полном объекте доменной ошибки, включая неперечислимые свойства,
+  вложенные причины и диагностические поля. В метаданные контрольных исключений
+  Prisma добавлен маркер. Проверены ошибки обоих индексов, обновления отсутствующего
+  пользователя, недопустимых email и имени при допустимом хеше.
+- По [замечанию о публичном результате] в трёх граничных сценариях создания
+  добавлено точное сравнение с публичным представлением сохранённой записи и
+  проверка `userSchema`. Остальные успешные операции уже сравнивают полный результат.
+- Пять временных проверок самих ожиданий прошли. Намеренно ошибочные объекты
+  с хешем во вложенном `cause`, скрытых диагностических полях и сообщении
+  выявляются. Лишнее поле `password` в публичном результате обнаруживается
+  точным сравнением, хотя прежнее частичное сравнение его пропускало.
+- Повторный локальный прогон после правок: 111 прежних unit и 15 прежних
+  integration прошли, 65 новых unit и 42 новых integration ожидаемо упали на
+  проверках результата. E2e — 2 прошли. Использована одноразовая PostgreSQL 17
+  с отдельной ограниченной ролью и `RUN_DB_ALIAS_TEST=1`.
+- Сборка `@warehouse/contracts`, typecheck, lint, сборка API, форматирование и
+  строгая валидация OpenSpec прошли.
+- Проверки фактического HTTP-ответа и журнала остаются в разделе 4. Согласование
+  спецификации и доменных тестов ожидается после повторного ревью.
 
 ## 3. Реализация доменного слоя после согласования
 
@@ -158,7 +185,10 @@ API. Тестовые контроллеры и управляемые ошиб�
   независимо от B2; после совместного ревью спецификации и тестов разрешена
   реализация доменного слоя до подключения маппинга. #108 закрывается после
   подключения и проверки маппинга.
-- Совместное ревью спецификации и доменных тестов по ADR-002 ожидается.
+- 22 декабря 2026 года Стас (`StasKobles`) провёл [первое совместное ревью]
+  на ревизии `f853602`. Запрошены две правки тестов и выдержки из CI. Маппинг
+  и порядок интеграции B2 остаются согласованными. Замечания учтены 23 декабря,
+  совместное согласование спецификации и доменных тестов ожидается.
 
 ## Workflow follow-up
 
@@ -174,4 +204,9 @@ API. Тестовые контроллеры и управляемые ошиб�
 [согласовал маппинг и порядок работы]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-7868842419
 [unit-прогоне]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50636005792/job/156245282585
 [database-прогоне]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50636005792/job/156245282650
+[Test]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50637471170/job/156249877099
+[API database tests]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50637471170/job/156249876986
+[первое совместное ревью]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#pullrequestreview-6463228482
+[замечанию о безопасности исключений]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#discussion_r5019750274
+[замечанию о публичном результате]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#discussion_r5019750284
 [ADR-002]: ../../../docs/adr/002-ai-development-workflow.md
