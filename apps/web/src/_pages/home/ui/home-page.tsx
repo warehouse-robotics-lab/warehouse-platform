@@ -5,18 +5,17 @@ import { ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
-import { LandingHeader } from "./landing-header";
+import { LandingTheme } from "./landing-theme";
 import { WarehouseIllustration } from "./warehouse-illustration";
 import { HowItWorksSection } from "./how-it-works-section";
 
 export function HomePage() {
   return (
-    <>
-      <LandingHeader />
+    <LandingTheme>
       <main data-landing-page className="w-full flex-1">
         <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-8 min-[390px]:max-lg:px-5 min-[390px]:max-lg:pt-6 lg:relative lg:min-h-[960px] lg:max-w-none lg:px-[5%] lg:pt-16">
           <div className="flex max-w-xl flex-col items-start gap-[18px] lg:relative lg:z-10 lg:max-w-[984px] lg:gap-7">
-            <p className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground lg:gap-2 lg:px-3 lg:text-[13px]">
+            <p className="flex items-center gap-1.5 rounded-full border border-[color:var(--landing-map-label-border,var(--border))] bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground lg:gap-2 lg:px-3 lg:text-[13px]">
               <span
                 aria-hidden="true"
                 className="size-1.5 shrink-0 rounded-full bg-[#F59E0B] lg:size-2"
@@ -26,7 +25,9 @@ export function HomePage() {
             <h1 className="text-[clamp(28px,8.72vw,34px)] leading-[1.06] font-extrabold tracking-[-0.5px] lg:text-[clamp(3.5rem,6.67vw,6rem)] lg:leading-none lg:tracking-[-3.4px]">
               <span className="block">Соберите склад.</span>
               <span className="block">Запустите роботов.</span>
-              <span className="block text-primary">Прямо в браузере.</span>
+              <span className="block text-[var(--landing-accent-text,var(--primary))]">
+                Прямо в браузере.
+              </span>
             </h1>
             <p className="text-base leading-[1.55] text-muted-foreground lg:max-w-[568px] lg:text-xl lg:leading-normal">
               Warehouse Platform — симулятор склада с роботами. Расставьте на
@@ -65,6 +66,6 @@ export function HomePage() {
         <LandingFinalSection />
       </main>
       <LandingFooter />
-    </>
+    </LandingTheme>
   );
 }

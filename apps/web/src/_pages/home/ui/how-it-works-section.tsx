@@ -44,7 +44,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-primary lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 1
               </span>
@@ -65,7 +65,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-primary lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 2
               </span>
@@ -86,7 +86,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-primary lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 3
               </span>
