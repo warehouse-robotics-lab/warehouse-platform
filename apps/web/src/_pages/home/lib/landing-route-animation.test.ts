@@ -101,44 +101,76 @@ describe("Состояния маршрута доставки", () => {
     expect(getRouteState(0.35)).toEqual(initialState);
   });
 
-  it("показывает промежуточное состояние получения груза", () => {
+  it("показывает постепенное получение груза на Приёмке", () => {
+    expect(getRouteState(0)).toMatchObject({
+      robotStatus: "idle",
+      cargoLocation: "receiving",
+    });
+
     const states = Array.from({ length: 349 }, (_, index) =>
       getRouteState((index + 1) / 1000),
     );
-
-    const state = states.find(
+    const transfers = states.filter(
       (state) => state.cargoLocation === "transferring",
-    )!;
+    );
 
-    expect(state).toBeDefined();
+    expect(transfers.length).toBeGreaterThanOrEqual(2);
 
-    expect(state).toMatchObject({
-      robotStatus: "working",
-      cargoLocation: "transferring",
-      routeSegment: "receiving",
+    const first = transfers[0]!;
+    const last = transfers[transfers.length - 1]!;
+
+    for (const state of [first, last]) {
+      expect(state).toMatchObject({
+        robotStatus: "working",
+        cargoLocation: "transferring",
+        routeSegment: "receiving",
+      });
+      expect(state.transferProgress).toBeGreaterThan(0);
+      expect(state.transferProgress).toBeLessThan(1);
+    }
+
+    expect(last.transferProgress).toBeGreaterThan(first.transferProgress);
+
+    expect(getRouteState(0.35)).toMatchObject({
+      robotStatus: "carrying",
+      cargoLocation: "robot",
     });
-    expect(state.transferProgress).toBeGreaterThan(0);
-    expect(state.transferProgress).toBeLessThan(1);
   });
 
-  it("показывает промежуточное состояние передачи груза", () => {
+  it("показывает постепенную передачу груза на Отгрузке", () => {
+    expect(getRouteState(0.7)).toMatchObject({
+      robotStatus: "carrying",
+      cargoLocation: "robot",
+    });
+
     const states = Array.from({ length: 299 }, (_, index) =>
       getRouteState((701 + index) / 1000),
     );
-
-    const state = states.find(
+    const transfers = states.filter(
       (state) => state.cargoLocation === "transferring",
-    )!;
+    );
 
-    expect(state).toBeDefined();
+    expect(transfers.length).toBeGreaterThanOrEqual(2);
 
-    expect(state).toMatchObject({
-      robotStatus: "working",
-      cargoLocation: "transferring",
-      routeSegment: "shipping",
+    const first = transfers[0]!;
+    const last = transfers[transfers.length - 1]!;
+
+    for (const state of [first, last]) {
+      expect(state).toMatchObject({
+        robotStatus: "working",
+        cargoLocation: "transferring",
+        routeSegment: "shipping",
+      });
+      expect(state.transferProgress).toBeGreaterThan(0);
+      expect(state.transferProgress).toBeLessThan(1);
+    }
+
+    expect(last.transferProgress).toBeGreaterThan(first.transferProgress);
+
+    expect(getRouteState(1)).toMatchObject({
+      robotStatus: "idle",
+      cargoLocation: "shipping",
     });
-    expect(state.transferProgress).toBeGreaterThan(0);
-    expect(state.transferProgress).toBeLessThan(1);
   });
 
   it("подсвечивает пройденный участок маршрута", () => {
