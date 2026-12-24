@@ -1,6 +1,6 @@
 # Матрица «Scenario → тест»
 
-Основание — [spec.md](specs/simulation-executor/spec.md) ревизии `86cc467`
+Основание — [spec.md](specs/simulation-executor/spec.md) ревизии `63424ce`
 и решения [design.md](design.md). Это план тестов для отдельного ревью по
 [ADR-002](../../../docs/adr/002-ai-development-workflow.md): тестовые файлы
 создаются после согласования матрицы, вместе с подключением ядра к
@@ -30,12 +30,13 @@
   `view()` и других операций со складом: иначе таймаут может вызвать сама
   проверка и скрыть ошибку проверяемой операции. Требование к `closedRun`
   нужно подтвердить на ревью.
-- **Совпадение `transitionId`.** По D2 `transitionId` уникален в пределах запуска
-  и может совпадать в разных запусках. Тесты опираются на то, что нумерация
-  переходов начинается заново в каждом запуске: первый ожидающий переход `run-1`
-  и первый ожидающий переход `run-2` получают одинаковый `transitionId`.
-  Тест сначала явно проверяет это совпадение как предусловие и падает, если его
-  нет, а не проходит незаметно. Требование нужно подтвердить на ревью.
+- **Совпадение `transitionId`.** Тест не требует от исполнителя особой нумерации
+  переходов. Он берёт `transitionId` текущего ожидающего перехода `run-2` из
+  результата `step` и подаёт `confirm` и `reject` с этим `transitionId`, но
+  с `runId: run-1`. Так воспроизводится опасный случай — совпали `transitionId`,
+  отличается только `runId` — при любой схеме идентификаторов. Если исполнитель
+  сопоставляет переход только по `transitionId`, он примет или отклонит переход
+  `run-2`, и тест упадёт.
 
 ## Фикстуры
 
@@ -91,7 +92,7 @@
 | Scenario | Тест |
 | --- | --- |
 | Подтверждение применяет переход один раз | `confirm accepts the transition once and a repeat returns duplicate` |
-| Запоздалые сигналы после нового запуска (подтверждение и отказ) | `late confirm and reject of run-1 return ignored and do not change run-2 with the same transitionId` |
+| Запоздалые сигналы после нового запуска (подтверждение и отказ) | `confirm and reject with runId run-1 and the run-2 transitionId return ignored and do not change run-2` |
 | Запоздалые сигналы после нового запуска (шаг) | `a late step of run-1 returns ignored without calling the core while run-2 has no pending transition` |
 | Требование: неизвестная пара `runId` + `transitionId` | `confirm and reject with an unknown transitionId return ignored` |
 | Отказ не публикует кандидат | `reject closes the run as aborted CONFIRMATION_REJECTED with the last accepted state` |
@@ -130,12 +131,19 @@
 | Требование: очередь без сброса | `pause and resume during a pending transition are applied in order after confirm and the run stays running` |
 | Сброс после завершённой доставки | `reset after delivery stores tick 13 and the completed outcome` |
 | Сброс незавершённой доставки | `reset during delivery stores the interrupted outcome without events or core calls` |
+| Требование: сброс после `NO_PATH` | `reset after a confirmed task_failed stores the failed outcome and tick 2 without a new event or core calls` |
 | Запоздалый шаг после сброса | `step, pause, resume and confirm of a reset run do not change its result` |
 | Сброс из очереди после подтверждения | `pause, reset and resume during task_completed: confirm applies tick 13, pause, completed reset and RUN_CLOSED resume` |
 | Сброс из очереди после подтверждения (повтор подтверждения) | `a repeated confirm after the queued reset returns ignored` |
 | Чужой runId отклоняется | `reset with another runId returns RUN_MISMATCH and keeps the run` |
 | Требование: команды без активного запуска | `pause, resume and reset without an active run return NO_ACTIVE_RUN` |
 | Требование: новый запуск после сброса | `a warehouse accepts a new start after reset` |
+
+Сброс после `NO_PATH`: запуск из `noPathToPickupInput()`, шаг назначения
+и подтверждение `task_assigned`, шаг планирования и подтверждение `task_failed`
+(принятое состояние tick 2, задание `failed`), затем `reset`. Проверяется, что
+`closedRun` хранит исход `failed` и tick 2, `reset` не вернул событий, а счётчик
+вызовов ядра не изменился.
 
 ### `local-run.test.ts` — локальный запуск
 
@@ -166,8 +174,9 @@
   не используются, чтобы не пропустить лишний переход или изменение tick.
 - Проверки «без вызова ядра» сравнивают счётчик вызовов до и после операции.
 - Запоздалые сигналы проверяются в состоянии, где их не может заблокировать
-  что-то другое. Старый `confirm` и `reject` — при ожидающем переходе `run-2`
-  с тем же `transitionId`: без проверки `runId` они бы его приняли или отклонили.
+  что-то другое. Старый `confirm` и `reject` подаются с `transitionId` ожидающего
+  перехода `run-2` и `runId: run-1`: без проверки `runId` они бы его приняли или
+  отклонили.
   Старый `step` — когда у `run-2` нет ожидающего перехода: иначе его заблокировало
   бы само ожидание, даже без проверки `runId`.
 - В тестах срока проверяемая операция и `closedRun` сверяются до `view()`
@@ -186,5 +195,4 @@
   внешний контракт #36 — вне объёма change.
 - Внутреннее устройство очереди и форма идентификаторов `transitionId`
   и `commandSeq` не проверяются: тесты используют значения из результатов
-  операций. Исключение — совпадение `transitionId` первых переходов двух
-  запусков (раздел «Предпосылки»).
+  операций.
