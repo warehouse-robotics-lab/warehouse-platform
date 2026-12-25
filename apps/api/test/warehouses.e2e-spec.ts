@@ -4,7 +4,11 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { z } from 'zod';
-import { trustedOrigin, untrustedOrigin } from './fixtures/warehouse-origins';
+import {
+  sessionCookieName,
+  trustedOrigin,
+  untrustedOrigin,
+} from './fixtures/warehouse-origins';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import type { WarehouseMap } from '../src/warehouses/warehouse-validation';
@@ -117,6 +121,11 @@ function sendBody(test: request.Test, body: unknown) {
     : test.type('json').send(JSON.stringify(body));
 }
 
+// Send an unfinished object verbatim. JSON.stringify would make it valid JSON.
+function sendMalformedJson(test: request.Test) {
+  return test.type('json').send('{"name":');
+}
+
 async function createWarehouse(
   client: request.Agent,
   name: string,
@@ -192,9 +201,11 @@ describe('Warehouses without a session (e2e)', () => {
   }
 
   it.each([untrustedOrigin, trustedOrigin])(
-    'resolves an unknown route before checking %s',
+    'rejects an unknown route before checking %s or parsing malformed JSON',
     async (origin) => {
-      const test = client.post('/unknown').set('Origin', origin).expect(404);
+      const test = sendMalformedJson(
+        client.post('/unknown').set('Origin', origin),
+      ).expect(404);
       if (origin === trustedOrigin) expectWebCors(test);
       const response = await test;
       expect(response.body).toStrictEqual(routeNotFound);
@@ -202,9 +213,9 @@ describe('Warehouses without a session (e2e)', () => {
   );
 
   it.each([untrustedOrigin, trustedOrigin])(
-    'rejects PUT before source and session checks for %s',
+    'rejects PUT before checking %s, session or malformed JSON',
     async (origin) => {
-      const test = client.put(item).set('Origin', origin).send(badBody);
+      const test = sendMalformedJson(client.put(item).set('Origin', origin));
       const response =
         origin === trustedOrigin
           ? await expectError(test, 405, methodNotAllowed)
@@ -226,6 +237,30 @@ describe('Warehouses without a session (e2e)', () => {
       ).set('Origin', untrustedOrigin);
       if (method !== 'delete') test.send(badBody);
       await expectWithoutCors(test, 403, csrfRejected);
+    },
+  );
+
+  it.each(['post', 'patch'] as const)(
+    'rejects an untrusted source before parsing malformed JSON on %s',
+    async (method) => {
+      const path = method === 'post' ? '/warehouses' : item;
+      await expectWithoutCors(
+        sendMalformedJson(client[method](path).set('Origin', untrustedOrigin)),
+        403,
+        csrfRejected,
+      );
+    },
+  );
+
+  it.each(['post', 'patch'] as const)(
+    'requires a session before parsing malformed JSON on %s',
+    async (method) => {
+      const path = method === 'post' ? '/warehouses' : item;
+      await expectError(
+        sendMalformedJson(client[method](path).set('Origin', trustedOrigin)),
+        401,
+        unauthenticated,
+      );
     },
   );
 
@@ -365,10 +400,18 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
         email: `warehouse-${randomUUID()}@example.com`,
         password: 'Ab1!defg',
       })
-      .expect(201)
-      .expect('Set-Cookie', /HttpOnly/i);
+      .expect(201);
     const { user } = response.body as { user: { uuid: string } };
     owners.push(z.uuid().parse(user.uuid));
+    const attributes = response
+      .get('Set-Cookie')
+      ?.find((cookie) => cookie.startsWith(`${sessionCookieName}=`))
+      ?.split(';')
+      .slice(1)
+      .map((attribute) => attribute.trim().toLowerCase());
+    expect(attributes).toContain('httponly');
+    expect(attributes).toContain('path=/');
+    expect(attributes).not.toContain('secure');
     return client;
   }
 
@@ -465,6 +508,11 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
     );
     await expectError(
       a.patch(`/warehouses/${uuid}`).send({ name: 123 }),
+      503,
+      unavailable,
+    );
+    await expectError(
+      sendMalformedJson(a.patch(`/warehouses/${uuid}`)),
       503,
       unavailable,
     );
@@ -601,6 +649,25 @@ describe.skip('Warehouses (e2e, waiting for #40 sessions)', () => {
       ['an array', [], invalidRequest],
       ['JSON null', null, invalidRequest],
     ];
+
+    it('rejects malformed JSON on POST with a valid session without creating a warehouse', async () => {
+      await expectError(
+        sendMalformedJson(a.post('/warehouses')),
+        400,
+        invalidRequest,
+      );
+      await expectList(a, []);
+    });
+
+    it('rejects malformed JSON on PATCH with a valid session without changing the warehouse', async () => {
+      const original = await seed(uuid, time);
+      await expectError(
+        sendMalformedJson(a.patch(`/warehouses/${uuid}`)),
+        400,
+        invalidRequest,
+      );
+      await expectGet(a, original);
+    });
 
     it('accepts 100 Unicode code points after trimming', async () => {
       const created = await createWarehouse(a, ` \u00a0${'😀'.repeat(100)}\t`);
