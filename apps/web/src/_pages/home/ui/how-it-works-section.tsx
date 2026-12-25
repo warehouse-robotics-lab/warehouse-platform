@@ -4,6 +4,7 @@ export function HowItWorksSection() {
   return (
     <section
       id="how"
+      data-route-segment="how"
       aria-labelledby="how-title"
       className="relative border-t border-border bg-card px-5 py-14 lg:py-[120px] lg:pr-[5%] lg:pl-[calc(8.333333%_+_72px)]"
     >
@@ -44,7 +45,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:z-[15] lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 1
               </span>
@@ -65,7 +66,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:z-[15] lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 2
               </span>
@@ -86,7 +87,7 @@ export function HowItWorksSection() {
             <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
+                className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-primary bg-card text-[var(--landing-accent-text,var(--primary))] lg:absolute lg:top-1/2 lg:-left-24 lg:z-[15] lg:size-12 lg:-translate-y-1/2 lg:text-[18px] lg:font-bold"
               >
                 3
               </span>

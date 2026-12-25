@@ -140,6 +140,15 @@ export function WarehouseIllustration() {
             d="M1272 120V408H984V552"
             stroke="var(--landing-route-line, #93C5FD)"
             strokeWidth="4"
+            className="in-data-[route-mode=animated]:hidden"
+          />
+          <path
+            d="M1272 120V408H984V552"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeDasharray="10 9"
+            strokeLinecap="round"
+            className="hidden in-data-[route-mode=animated]:block"
           />
           <path
             d="M984 552V840H120V960"
@@ -157,7 +166,7 @@ export function WarehouseIllustration() {
           />
         </span>
 
-        <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-primary text-primary-foreground shadow-sm lg:grid">
+        <span className="absolute top-[57.5%] left-[68.3333%] hidden size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-[color:var(--landing-object-outline,#FFFFFF)] bg-primary text-primary-foreground shadow-sm lg:in-data-[route-mode=static]:grid">
           <Bot aria-hidden="true" className="size-[22px]" />
           <span
             aria-hidden="true"
@@ -215,7 +224,7 @@ export function WarehouseIllustration() {
         </span>
       </div>
       <div className="mt-2.5 rounded-xl border border-[color:var(--landing-map-label-border,var(--border))] bg-card p-3 lg:absolute lg:top-[51%] lg:left-[71%] lg:mt-0">
-        <p className="text-[11px] font-medium text-muted-foreground lg:text-xs lg:font-normal">
+        <p className="text-[11px] font-medium text-muted-foreground in-data-[route-mode=animated]:hidden lg:text-xs lg:font-normal">
           <span
             aria-hidden="true"
             className="mr-1.5 inline-block size-[7px] rounded-full bg-[#2563EB] align-middle lg:size-2"
