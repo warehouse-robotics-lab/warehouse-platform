@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { PasswordModule } from './auth/password/password.module';
 import { validateEnvironment } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module';
     }),
     PrismaModule,
     PasswordModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
