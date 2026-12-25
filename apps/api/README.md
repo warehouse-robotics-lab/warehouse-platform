@@ -115,8 +115,9 @@ DATABASE_URL=postgresql://warehouse:warehouse@localhost:5432/warehouse?schema=wa
 TEST_DATABASE_URL=postgresql://warehouse_test:warehouse_test@localhost:5432/warehouse_isolated_test?schema=warehouse_api
 ```
 
-Job устанавливает зависимости, применяет `prisma migrate deploy` к базе из
-`DATABASE_URL`, затем запускает `test:e2e` и `test:integration`.
+Job устанавливает зависимости, собирает `@warehouse/contracts`, применяет
+`prisma migrate deploy` к базе из `DATABASE_URL`, затем запускает `test:e2e`
+и `test:integration`.
 Оба набора пересоздают схему `warehouse_api` в
 `warehouse_isolated_test` и применяют миграции к этой тестовой базе. E2e больше не
 требует миграции основной базы; отдельный шаг её применения пока остаётся
@@ -157,7 +158,8 @@ PostgreSQL при старте API и закрывает соединение п
 
 Прямые команды пакета (`pnpm --filter @warehouse/api <script>` или команды из
 `apps/api`) не собирают workspace-зависимости автоматически. Перед `dev`,
-`build`, `lint`, `typecheck` и `test` соберите `@warehouse/contracts` из корня:
+`build`, `lint`, `typecheck`, `test`, `test:e2e` и `test:integration` соберите
+`@warehouse/contracts` из корня:
 
 ```sh
 pnpm --filter @warehouse/contracts build
@@ -165,6 +167,33 @@ pnpm --filter @warehouse/contracts build
 
 Корневые команды Turbo (`pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`,
 `pnpm test`) собирают зависимости автоматически.
+
+## Доменный слой пользователей
+
+`UsersModule` экспортирует `UsersService` для модулей регистрации, входа и
+получения текущего пользователя. Сервис отвечает за доступ к записи `User`
+через Prisma и минимальные правила хранения из спецификации `user-account`.
+
+- `create({ email, password, name })` создаёт пользователя. Email нормализуется
+  через общий пакет контрактов, готовый хеш `password` и имя сохраняются без
+  изменений. UUID и метки времени заполняются автоматически.
+- `findByUuid(uuid)` и `findByEmail(email)` возвращают публичное представление
+  пользователя или `null`.
+- `findCredentialsByEmail(email)` возвращает только UUID и сохранённый хеш
+  для проверки пароля в B7 либо `null` при отсутствии записи.
+- `updatePasswordHash(uuid, passwordHash)` заменяет готовый хеш и возвращает
+  публичное представление. Prisma обновляет `updatedAt`, остальные поля
+  сохраняются.
+
+Публичное представление соответствует `userSchema` из `@warehouse/contracts`:
+UUID, email, имя и `createdAt` в ISO 8601 UTC. Хеш доступен только через отдельное
+чтение учётных данных. Хеширование и его проверка выполняются в B3, полная
+валидация полей запроса — на HTTP-границе.
+
+Доменные ошибки `EmailAlreadyTakenError`, `InvalidUserDataError` и
+`UserNotFoundError` имеют безопасные сообщения без исходных аргументов операции.
+Преобразование в HTTP-ответы выполняется через общий механизм B2 после его
+подключения. Интеграционные тесты модуля используют реальную тестовую PostgreSQL.
 
 ## Запуск
 

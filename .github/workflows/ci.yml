@@ -109,6 +109,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @warehouse/contracts build
       - name: Create restricted test role and database
         env:
           PGPASSWORD: warehouse
