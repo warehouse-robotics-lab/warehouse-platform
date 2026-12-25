@@ -8,13 +8,17 @@ import { buttonVariants } from "@/shared/ui/button";
 import { LandingHeader } from "./landing-header";
 import { WarehouseIllustration } from "./warehouse-illustration";
 import { HowItWorksSection } from "./how-it-works-section";
+import { LandingRoute } from "./landing-route";
 
 export function HomePage() {
   return (
     <>
       <LandingHeader />
-      <main data-landing-page className="w-full flex-1">
-        <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-8 min-[390px]:max-lg:px-5 min-[390px]:max-lg:pt-6 lg:relative lg:min-h-[960px] lg:max-w-none lg:px-[5%] lg:pt-16">
+      <LandingRoute>
+        <div
+          data-route-segment="receiving"
+          className="mx-auto w-full max-w-7xl px-4 pt-5 pb-8 min-[390px]:max-lg:px-5 min-[390px]:max-lg:pt-6 lg:relative lg:min-h-[960px] lg:max-w-none lg:px-[5%] lg:pt-16"
+        >
           <div className="flex max-w-xl flex-col items-start gap-[18px] lg:relative lg:z-10 lg:max-w-[984px] lg:gap-7">
             <p className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground lg:gap-2 lg:px-3 lg:text-[13px]">
               <span
@@ -63,7 +67,7 @@ export function HomePage() {
         <HowItWorksSection />
         <LandingFeaturesSection />
         <LandingFinalSection />
-      </main>
+      </LandingRoute>
       <LandingFooter />
     </>
   );

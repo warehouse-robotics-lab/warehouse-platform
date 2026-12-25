@@ -11,6 +11,7 @@ export function LandingFeaturesSection() {
   return (
     <section
       id="features"
+      data-route-segment="features"
       aria-labelledby="features-title"
       className="relative grid grid-cols-1 items-start gap-7 bg-background px-5 py-14 lg:grid-cols-[minmax(0,9fr)_minmax(0,14fr)] lg:gap-[6.12%] lg:pt-[208px] lg:pr-[13.333%] lg:pb-[136px] lg:pl-[5%]"
     >
@@ -33,7 +34,7 @@ export function LandingFeaturesSection() {
       </svg>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-[9.090909%] left-[45%] hidden lg:block"
+        className="pointer-events-none absolute top-[9.090909%] left-[45%] hidden lg:in-data-[route-mode=static]:block"
       >
         <div className="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-background bg-primary text-primary-foreground shadow-sm">
           <Bot size={22} />

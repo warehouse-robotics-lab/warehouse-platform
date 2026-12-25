@@ -4,6 +4,7 @@ import Link from "next/link";
 export function LandingFinalSection() {
   return (
     <section
+      data-route-segment="shipping"
       aria-labelledby="landing-final-title"
       className="relative isolate bg-primary px-[20px] py-12 text-primary-foreground lg:flex lg:min-h-[624px] lg:flex-col lg:items-start lg:justify-center lg:px-[5%]"
     >
@@ -80,7 +81,10 @@ export function LandingFinalSection() {
             станция
           </text>
         </g>
-        <g transform="translate(1080 312)">
+        <g
+          transform="translate(1080 312)"
+          className="hidden in-data-[route-mode=static]:block"
+        >
           <rect x={-20} y={-20} width={40} height={40} rx={12} fill="white" />
           <Bot x={-11} y={-11} size={22} color="var(--primary)" />
           <rect x={-142} y={-12} width={120} height={24} rx={5} fill="white" />
@@ -93,6 +97,7 @@ export function LandingFinalSection() {
           </text>
         </g>
         <rect
+          className="hidden in-data-[route-mode=static]:block"
           x={1087}
           y={378}
           width={18}
