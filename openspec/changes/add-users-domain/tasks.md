@@ -142,11 +142,14 @@ Integration — `apps/api/test/users.integration-spec.ts`.
   точные результаты, сохранение данных при отказе и безопасность доменных ошибок.
 - Сборка контрактов и API, typecheck и lint API, корневой `pnpm test`,
   проверка форматирования и строгая валидация OpenSpec прошли.
-- Реализация готовится к отдельному ревью. Подключение B2 и проверки HTTP-ответов
-  и журнала при доменных и технических ошибках остаются в разделе 4. Итоговые
-  проверки всей задачи и её закрытие относятся к разделу 5.
+- Реализация доменного слоя принята на ревизии `9cc3575`. Результат ревью
+  зафиксирован в журнале согласований. Подключение маппинга и проверки HTTP-ответов
+  и журнала остаются в разделе 4, итоговые проверки задачи — в разделе 5.
 
 ## 4. Интеграция с общим механизмом B2
+
+Интеграция ожидает доступности общего механизма ошибок [B2]. Подключение HTTP-слоя
+B2 к рабочему API зависит от `TRUSTED_ORIGINS` из [B1].
 
 Для проверок использовать тот же механизм ошибок B2, который подключается в рабочем
 API. Тестовые контроллеры и управляемые ошибки подходят для проверки преобразования
@@ -214,6 +217,11 @@ API. Тестовые контроллеры и управляемые ошиб�
   B2. Реализация проходит отдельное ревью. Закрытие #108 требует подключения общего
   маппинга и проверки отсутствия пароля и хеша в HTTP-ответах и журналах, включая
   технические ошибки Prisma.
+- 25 декабря 2026 года Стас (`StasKobles`) [принял реализацию доменного слоя]
+  на ревизии `9cc3575` без блокирующих замечаний. Решение о слиянии PR #110
+  отложено до подключения общего маппинга B2 и проверки точных HTTP-ответов
+  и отсутствия пароля и хеша в ответах и журнале, в том числе при технических
+  ошибках Prisma.
 
 ## Workflow follow-up
 
@@ -225,6 +233,8 @@ API. Тестовые контроллеры и управляемые ошиб�
 [#108]: https://github.com/warehouse-robotics-lab/warehouse-platform/issues/108
 [#89]: https://github.com/warehouse-robotics-lab/warehouse-platform/issues/89
 [PR #61]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/61
+[B1]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/93
+[B2]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/104
 [Обсуждение в PR #110]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-7842462128
 [согласовал маппинг и порядок работы]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-7868842419
 [unit-прогоне]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/50636005792/job/156245282585
@@ -237,4 +247,5 @@ API. Тестовые контроллеры и управляемые ошиб�
 [Test после ревью]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/51229507251/job/158239055410
 [API database tests после ревью]: https://github.com/warehouse-robotics-lab/warehouse-platform/actions/runs/51229507251/job/158239056059
 [согласовал спецификацию и доменные тесты]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-8008902238
+[принял реализацию доменного слоя]: https://github.com/warehouse-robotics-lab/warehouse-platform/pull/110#issuecomment-8062836249
 [ADR-002]: ../../../docs/adr/002-ai-development-workflow.md
