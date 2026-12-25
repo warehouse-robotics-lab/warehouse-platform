@@ -1,4 +1,4 @@
-import type { WarehouseMap } from "@warehouse/warehouse-renderer";
+import { demoMap } from "@/shared/lib/demo-map";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type Warehouse = {
@@ -8,19 +8,6 @@ type Warehouse = {
   createdAt: string;
   updatedAt: string;
 };
-
-const demoMap = {
-  mapId: "demo",
-  mapVersion: 1,
-  gridWidth: 20,
-  gridHeight: 20,
-  obstacles: [{ x: 2, y: 1 }],
-  stations: [
-    { id: "pickup", x: 4, y: 1 },
-    { id: "delivery", x: 4, y: 3 },
-  ],
-  robots: [{ id: "robot-1", x: 0, y: 1 }],
-} satisfies WarehouseMap & { mapId: string; mapVersion: number };
 
 export function createLocalWarehouseApi() {
   const demoUuid = "8a19ec85-320c-43e5-b821-c04f793c6e66";
