@@ -68,11 +68,16 @@ export function LandingFinalSection() {
             width={44}
             height={44}
             rx={9}
-            fill="#0F172A"
+            fill="var(--landing-station-fill, #0F172A)"
             stroke="white"
             strokeWidth={2}
           />
-          <PackageCheck x={-11} y={-11} size={22} color="white" />
+          <PackageCheck
+            x={-11}
+            y={-11}
+            size={22}
+            color="var(--landing-station-icon, #FFFFFF)"
+          />
           <rect x={-160} y={-12} width={124} height={24} rx={5} fill="white" />
           <text x={-152} y={4} fill="#0F172A" fontSize={12} fontWeight={600}>
             Отгрузка
@@ -108,7 +113,7 @@ export function LandingFinalSection() {
           strokeWidth={2}
         />
       </svg>
-      <p className="inline-flex items-center gap-2 rounded-full bg-card px-2.5 py-1 text-xs leading-4 font-semibold text-foreground lg:px-3 lg:py-1.5 lg:text-[13px]">
+      <p className="inline-flex items-center gap-2 rounded-full bg-white px-2.5 py-1 text-xs leading-4 font-semibold text-[#0F172A] lg:px-3 lg:py-1.5 lg:text-[13px]">
         <CircleCheck
           aria-hidden="true"
           className="size-3.5 shrink-0 text-primary"
@@ -190,11 +195,16 @@ export function LandingFinalSection() {
             width={40}
             height={40}
             rx={9}
-            fill="#0F172A"
+            fill="var(--landing-station-fill, #0F172A)"
             stroke="white"
             strokeWidth={2}
           />
-          <PackageCheck x={-10} y={-10} size={20} color="white" />
+          <PackageCheck
+            x={-10}
+            y={-10}
+            size={20}
+            color="var(--landing-station-icon, #FFFFFF)"
+          />
           <rect x={-150} y={13} width={114} height={21} rx={5} fill="white" />
           <text x={-143} y={27} fill="#0F172A" fontSize={10} fontWeight={600}>
             Отгрузка

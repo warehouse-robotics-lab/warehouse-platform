@@ -1,3 +1,4 @@
+import { MovingRobot } from "./components/moving-robot.js";
 import { Layer, Line, Rect, Stage } from "react-konva";
 import { AxisStrip } from "./components/axis-strip.js";
 import {
@@ -23,19 +24,22 @@ function edgeOffset(index: number, count: number) {
   return 0;
 }
 
-export const WarehouseCanvas = ({
-  map,
-  selection = [],
-  onSelect,
-  gridWidth: widthProp = DEFAULT_GRID_SIZE,
-  gridHeight: heightProp = DEFAULT_GRID_SIZE,
-}: WarehouseCanvasProps) => {
+export const WarehouseCanvas = (props: WarehouseCanvasProps) => {
+  const {
+    map,
+    selection = [],
+    onSelect,
+    gridWidth: widthProp = DEFAULT_GRID_SIZE,
+    gridHeight: heightProp = DEFAULT_GRID_SIZE,
+  } = props;
+  const simulation = props.mode === "simulation";
+  const robot = simulation ? props.robots[0] : undefined;
   const gridWidth = map?.gridWidth ?? widthProp;
   const gridHeight = map?.gridHeight ?? heightProp;
   const width = gridWidth * CELL_SIZE_PX;
   const height = gridHeight * CELL_SIZE_PX;
   const { hovered, clearHover, handleStageMouseMove, handleClick } =
-    useCanvasPointer(gridWidth, gridHeight, onSelect);
+    useCanvasPointer(gridWidth, gridHeight, simulation ? undefined : onSelect);
   return (
     <div
       onMouseLeave={clearHover}
@@ -84,20 +88,28 @@ export const WarehouseCanvas = ({
               strokeWidth={GRID_LINE_WIDTH}
             />
           ))}
-          {map && <MapObjects map={map} />}
+          {map && <MapObjects map={map} showRobots={!simulation} />}
+          {simulation && robot && (
+            <MovingRobot
+              key={JSON.stringify([props.runId, robot.id])}
+              command={robot}
+              onMotionEnd={props.onMotionEnd}
+            />
+          )}
           {hovered && (
             <CellFrame
               cell={{ x: hovered.column, y: hovered.row }}
               color={LABEL_ACTIVE_COLOR}
             />
           )}
-          {selection.map((cell) => (
-            <CellFrame
-              key={`${cell.x}-${cell.y}`}
-              cell={cell}
-              color={SELECTION_COLOR}
-            />
-          ))}
+          {!simulation &&
+            selection.map((cell) => (
+              <CellFrame
+                key={`${cell.x}-${cell.y}`}
+                cell={cell}
+                color={SELECTION_COLOR}
+              />
+            ))}
         </Layer>
       </Stage>
     </div>

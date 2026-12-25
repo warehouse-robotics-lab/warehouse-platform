@@ -36,8 +36,11 @@ cp apps/api/.env.example apps/api/.env
 | `DATABASE_URL` | — | Строка подключения PostgreSQL; обязательна, начинается с `postgresql://` или `postgres://`. |
 | `TEST_DATABASE_URL` | — | Отдельная база для `test:integration` и `test:e2e`; обязательна для обоих наборов, начинается с `postgresql://` или `postgres://`. |
 | `RUN_DB_ALIAS_TEST` | `0` | Установите `1`, чтобы локально выполнить проверку двух адресов одной базы. |
+| `PASSWORD_ARGON2_MEMORY_KIB` | `19456` | Память Argon2id в KiB; положительное целое, не меньше `8 × PASSWORD_ARGON2_PARALLELISM`. |
+| `PASSWORD_ARGON2_TIME_COST` | `2` | Положительное целое число итераций Argon2id. |
+| `PASSWORD_ARGON2_PARALLELISM` | `1` | Положительное целое число параллельных дорожек Argon2id. |
 
-Приложение не запустится, если `PORT` или `DATABASE_URL` имеют недопустимое значение.
+Приложение не запустится, если `PORT`, `DATABASE_URL` или параметры Argon2id имеют недопустимые значения.
 
 ### PostgreSQL
 

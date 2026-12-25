@@ -145,3 +145,23 @@
     scroll-behavior: smooth;
   }
 }
+
+[data-landing-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a1120;
+  --foreground: #e8eef9;
+  --card: #0f1a2c;
+  --card-foreground: #e8eef9;
+  --muted-foreground: #93a5c0;
+  --border: #20304b;
+  --input: #44577a;
+  --landing-accent-text: #8ab4ff;
+  --landing-obstacle-fill: #1b2a45;
+  --landing-obstacle-stroke: #2c3e5e;
+  --landing-station-fill: #e8eef9;
+  --landing-station-icon: #0a1120;
+  --landing-object-outline: var(--background);
+  --landing-idle-robot-border: #6a7fa6;
+  --landing-map-label-border: var(--input);
+  --landing-route-line: #3b82f6;
+}

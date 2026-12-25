@@ -1,8 +1,8 @@
 import Link from "next/link";
-
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/shared/ui/button";
 
-export function LandingHeader() {
+export function LandingHeader({ themeToggle }: { themeToggle?: ReactNode }) {
   return (
     <header className="h-16 border-b bg-background lg:h-[72px]">
       <div className="flex h-full items-center justify-between gap-4 px-4 min-[390px]:px-5 lg:px-[5%]">
@@ -34,6 +34,7 @@ export function LandingHeader() {
           >
             GitHub
           </a>
+          {themeToggle}
           <Link
             href="/login"
             className={buttonVariants({

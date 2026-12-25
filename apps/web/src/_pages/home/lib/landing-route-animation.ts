@@ -9,6 +9,10 @@ export function getScrollProgress(
     return 0;
   }
 
+  if (scrollY > 0 && maxScroll - scrollY < 1) {
+    return 1;
+  }
+
   return Math.min(1, Math.max(0, scrollY / maxScroll));
 }
 
