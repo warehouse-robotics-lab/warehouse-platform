@@ -95,16 +95,27 @@
 | Запоздалые сигналы после нового запуска (подтверждение и отказ) | `confirm and reject with runId run-1 and the run-2 transitionId return ignored and do not change run-2` |
 | Запоздалые сигналы после нового запуска (шаг) | `a late step of run-1 returns ignored without calling the core while run-2 has no pending transition` |
 | Требование: неизвестная пара `runId` + `transitionId` | `confirm and reject with an unknown transitionId return ignored` |
+| Требование: неизвестный `transitionId` при ожидании | `confirm and reject with the active runId and an unknown transitionId return ignored and keep the pending transition` |
+| Требование: правильная пара после запоздалого сигнала | `after a late confirm or reject, confirm with the correct pair applies the run-2 transition and the deferred command, and closedRun(run-1) is unchanged` |
 | Отказ не публикует кандидат | `reject closes the run as aborted CONFIRMATION_REJECTED with the last accepted state` |
 | Отказ не публикует кандидат (запоздалое подтверждение) | `confirm after reject returns ignored` |
 | Отложенные команды при отказе и истечении (отказ) | `reject returns RUN_CLOSED for each deferred command in queue order` |
 | Отложенные команды при отказе и истечении (результат запуска) | `the closed run result stores the deferred command results` |
+
+Правильная пара после запоздалого сигнала: `run-1` закрыт, у `run-2` ожидающий
+переход и отложенная `pause`, поставленная до запоздалого сигнала. Подаётся
+`confirm` или `reject` с `runId: run-1` и `transitionId` перехода `run-2`, затем
+`confirm` с `runId: run-2` и тем же `transitionId`. Проверяется, что переход `run-2`
+принят один раз, `confirm` вернул исход отложенной `pause`, а `closedRun(run-1)`
+равен сохранённому до сигналов.
 
 ### `executor-deadline.test.ts` — срок ожидания
 
 | Scenario | Тест |
 | --- | --- |
 | Задержка в пределах срока | `confirm at 999 ms applies the transition` |
+| Требование: срок от создания перехода | `the deadline counts from the pending transition, not from start` |
+| Требование: срок второго перехода | `the second pending transition gets its own deadline from its creation` |
 | Истечение срока (ленивая проверка) | `any warehouse operation at 1000 ms closes the run as CONFIRMATION_TIMEOUT` |
 | Истечение срока (явная проверка) | `expireOverdue at 1000 ms closes the run as CONFIRMATION_TIMEOUT` |
 | Истечение срока (запоздалое подтверждение) | `confirm after the timeout returns ignored` |
@@ -113,6 +124,13 @@
 | Отложенные команды при отказе и истечении (явная проверка) | `expireOverdue returns RUN_CLOSED for each deferred command and closedRun stores them` |
 | Отложенные команды при отказе и истечении (ленивая проверка) | `the operation that detects the timeout returns its own outcome and RUN_CLOSED for deferred commands, and closedRun stores them` |
 | Требование: ожидание не зависит от других складов | `expireOverdue closes only warehouses whose deadline has passed` |
+
+Срок от создания перехода: после `start` часы сдвигаются на 800 мс, затем шаг
+создаёт ожидающий переход. Через 999 мс после шага (1799 мс от старта) переход
+ещё подтверждается; в отдельном прогоне на 1000 мс после шага срабатывает таймаут.
+Срок второго перехода: первый переход подтверждается на 500 мс, затем шаги до
+следующего перехода создают второй; на 999 мс после его создания он ещё
+подтверждается, хотя от первого перехода прошло больше 1000 мс.
 
 ### `executor-warehouses.test.ts` — независимость складов
 
@@ -136,8 +154,14 @@
 | Сброс из очереди после подтверждения | `pause, reset and resume during task_completed: confirm applies tick 13, pause, completed reset and RUN_CLOSED resume` |
 | Сброс из очереди после подтверждения (повтор подтверждения) | `a repeated confirm after the queued reset returns ignored` |
 | Чужой runId отклоняется | `reset with another runId returns RUN_MISMATCH and keeps the run` |
+| Требование: `pause` и `resume` с чужим `runId` | `pause on a running run and resume on a paused run with another runId return RUN_MISMATCH without changes or core calls` |
+| Требование: чужой `runId` во время ожидания | `pause with another runId during a pending transition returns RUN_MISMATCH and is not deferred` |
 | Требование: команды без активного запуска | `pause, resume and reset without an active run return NO_ACTIVE_RUN` |
 | Требование: новый запуск после сброса | `a warehouse accepts a new start after reset` |
+
+Чужой `runId` во время ожидания: порядок проверок — срок, затем `runId`, затем
+очередь (D4). Команда с чужим `runId` сразу получает `RUN_MISMATCH`, не попадает
+в очередь и не появляется в результатах следующего `confirm`.
 
 Сброс после `NO_PATH`: запуск из `noPathToPickupInput()`, шаг назначения
 и подтверждение `task_assigned`, шаг планирования и подтверждение `task_failed`
