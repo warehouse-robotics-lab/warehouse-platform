@@ -29,15 +29,22 @@ export function LandingRoute({ children }: { children: ReactNode }) {
       return;
     }
 
-    const observer = new ResizeObserver(() => {
+    const updateGeometry = () => {
       setGeometry(measureRouteGeometry(main));
-    });
+    };
+
+    const observer = new ResizeObserver(updateGeometry);
 
     main.querySelectorAll("[data-route-segment]").forEach((section) => {
       observer.observe(section);
     });
 
-    return () => observer.disconnect();
+    window.addEventListener("resize", updateGeometry);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateGeometry);
+    };
   }, [animationEnabled]);
 
   const robotPosition =
